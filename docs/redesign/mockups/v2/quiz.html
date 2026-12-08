@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ข้อสอบ สุขศึกษา ม.2 บทที่ 3 | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.quiz{max-width:800px}
+.caps{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.q-state{--c:var(--pink);--cd:var(--pink-dk);--tint:var(--pink-tint)}
+
+/* ความคืบหน้า + ปุ่มเลขข้อ */
+.prog{display:grid;gap:12px}
+.prog .row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.prog h2{font-size:1.35rem}
+.qdots{display:flex;gap:8px}
+.qdot{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:#fff;font-family:var(--head);font-weight:500;cursor:pointer;display:grid;place-items:center}
+.qdot.ans{background:var(--pink);border-color:var(--pink-dk)}
+.qdot[aria-current]{outline:3px solid var(--ink);outline-offset:3px}
+.prog .bar{--c:var(--pink);height:14px}
+
+/* ข้อสอบทีละข้อ */
+.qcard{margin-top:22px;display:grid;gap:16px}
+.qcard .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qcard .qt{font-family:var(--head);font-weight:500;font-size:1.55rem;line-height:1.45}
+.choices{display:grid;gap:12px}
+.choices.tf{grid-template-columns:1fr 1fr}
+.choice{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center;min-height:66px;padding:8px 18px 8px 10px;margin-bottom:4px;text-align:left;
+  background:#fff;border:2px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);cursor:pointer;font-size:1.1rem;font-weight:500;
+  transition:transform .08s,box-shadow .08s,background-color .15s}
+.choice:hover{background:var(--wash)}
+.choice:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.choice .lt{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--head);font-weight:500;font-size:1.1rem;background:#fff}
+.choice .lt svg{position:absolute;inset:-9px;width:62px;height:62px;overflow:visible;pointer-events:none}
+.choice .lt ellipse{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:170;stroke-dashoffset:170;transition:stroke-dashoffset .45s ease-out}
+.choice[aria-pressed="true"]{background:var(--pink-tint);border-color:var(--pink-dk);box-shadow:0 4px 0 var(--pink-dk)}
+.choice[aria-pressed="true"] .lt{background:var(--pink);border-color:var(--pink-dk)}
+.choice[aria-pressed="true"] .lt ellipse{stroke-dashoffset:0}
+.choices.tf .choice{grid-template-columns:1fr;justify-items:center;font-family:var(--head);font-size:1.35rem;min-height:84px;padding:8px}
+.choices.tf .choice .lt{display:none}
+.base summary{cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:4px;width:max-content}
+.base div{margin-top:8px;padding:12px 16px;border:2px dashed var(--line);border-radius:14px}
+.qnav{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.past{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:20px;border-top:2px solid var(--soft)}
+.past b{font-family:var(--head);font-weight:500}
+
+/* ตั้งค่าข้อสอบ */
+.cfg{display:grid;gap:24px}
+.cfg fieldset{border:0;padding:0;margin:0;display:grid;gap:10px;justify-self:stretch}
+.cfg legend{font-family:var(--head);font-weight:500;font-size:1.15rem;margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{position:relative}
+.tile input{position:absolute;opacity:0}
+.tile span{display:grid;gap:2px;padding:14px 18px;min-height:84px;border:2px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);background:#fff;cursor:pointer;margin-bottom:4px}
+.tile b{font-family:var(--head);font-weight:500;font-size:1.15rem}
+.tile small{color:var(--ink2);font-weight:500;font-size:.89rem}
+.tile input:checked + span{background:var(--pink-tint);border-color:var(--pink-dk);box-shadow:0 4px 0 var(--pink-dk)}
+.tile input:checked + span b::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--pink);border:2px solid var(--ink);margin-right:8px;vertical-align:1px}
+.tile input:focus-visible + span{outline:3px solid var(--blue);outline-offset:3px}
+.tile input:disabled + span{background:#EEF0F4;border-style:dashed;box-shadow:none;cursor:not-allowed}
+.tiles.three{grid-template-columns:repeat(3,1fr)}
+.tiles.one{grid-template-columns:1fr}
+.tiles.one .tile span{min-height:0;padding:10px 16px}
+.tile input:disabled + span small{color:var(--ink)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acts-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.stepper{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.stepper output{font-family:var(--head);font-weight:500;font-size:2rem;min-width:2.2ch;text-align:center}
+.stepper .btn{width:56px;padding:0;font-size:1.6rem}
+
+/* กำลังออกข้อสอบ: ช่องข้อสอบเด้งขึ้นทีละช่อง */
+.slots{display:flex;gap:10px;flex-wrap:wrap}
+.slot{width:64px;height:76px;border:2.5px dashed var(--line);border-radius:14px;display:grid;place-items:center;font-family:var(--head);font-weight:500}
+.slot.on{border:2.5px solid var(--pink-dk);background:var(--pink);animation:popin .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{from{transform:scale(.6)}}
+
+/* ผลสอบ */
+.score{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:28px 32px;border-radius:26px;background:var(--pink-tint);border:2.5px solid var(--pink-dk);box-shadow:0 6px 0 var(--pink-dk)}
+.score .n{font-family:var(--head);font-weight:600;font-size:4.2rem;line-height:1}
+.score .n small{font-size:1.6rem;font-weight:500}
+.score .lbl{font-family:var(--head);font-weight:500;font-size:1.05rem}
+.marks{display:flex;gap:12px;margin:10px 0 8px}
+.mark{display:grid;justify-items:center;gap:2px;font-family:var(--head);font-weight:500;font-size:.85rem}
+.mark span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2.5px solid var(--ink);opacity:0;transform:scale(.5);transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.mark.ok span{background:var(--mint);color:var(--ink)}
+.mark.no span{background:#fff;color:var(--bad);border-color:var(--bad)}
+.mark.show span{opacity:1;transform:none}
+.mark .i{width:28px;height:28px;stroke-width:3.2}
+.mark.show .i path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .4s .15s ease-out forwards}
+.review{display:grid;gap:0;border-top:2px solid var(--soft)}
+.rv{display:grid;gap:8px;padding:20px 4px;border-bottom:2px solid var(--soft)}
+.rvh{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start}
+.rvh .num{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--head);font-weight:500}
+.rvh b{font-family:var(--head);font-weight:500;font-size:1.12rem}
+.verdict{display:inline-flex;align-items:center;gap:4px;font-family:var(--head);font-weight:600;padding:2px 12px 2px 8px;border-radius:999px;border:2px solid currentColor;white-space:nowrap}
+.verdict.ok{color:var(--good);background:var(--good-tint)}
+.verdict.no{color:var(--bad);background:var(--bad-tint)}
+.rv .body{padding-left:52px;display:grid;gap:6px}
+.rv .ex{padding:10px 14px;border-radius:12px;background:var(--wash)}
+.rv .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.saved{--f:var(--mint-tint);--e:var(--mint-dk)}
+@media (max-width:900px){
+  .qcard .qt{font-size:1.35rem}
+  .score{grid-template-columns:1fr;gap:10px}
+  .score .n{font-size:3.4rem}
+  .rv .body{padding-left:0}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="docs.html" aria-current="page">เอกสารของฉัน</a>
+    <a href="bank.html">คลังข้อสอบ</a>
+  </nav>
+  <div class="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<section class="wrap dochead">
+  <a class="back" href="docs.html"><i data-i="back"></i>เอกสารของฉัน</a>
+  <h1>สุขศึกษา ม.2 บทที่ 3</h1>
+  <div class="meta"><span class="chip">PDF 20 หน้า</span><span class="chip">แบ่งได้ 4 เรื่อง</span><span class="muted small">อัปโหลด 8 ธ.ค. 2569</span></div>
+  <nav class="tools" aria-label="เครื่องมือของเอกสารนี้">
+    <a class="tool t-sum" href="summary.html"><span class="ic"><i data-i="sum"></i></span><span>สรุป<small>สรุปแล้ว</small></span></a>
+    <a class="tool t-quiz" href="quiz.html" aria-current="page"><span class="ic"><i data-i="quiz"></i></span><span>ข้อสอบ<small id="quizSmall">8 ข้อ</small></span></a>
+    <a class="tool t-qa" href="qa.html"><span class="ic"><i data-i="qa"></i></span><span>ถาม-ตอบ<small>3 คำถาม</small></span></a>
+    <a class="tool t-note" href="note.html"><span class="ic"><i data-i="note"></i></span><span>โน้ต<small>มีโน้ต</small></span></a>
+  </nav>
+</section>
+
+<main class="page"><div class="wrap quiz">
+
+  <!-- ตั้งค่า / เพิ่มข้อสอบ -->
+  <form class="state state-empty q-state cfg" data-g="quiz" data-s="config" hidden onsubmit="event.preventDefault();runQuiz()">
+    <h2 id="cfgH">เพิ่มข้อสอบ</h2>
+    <fieldset><legend>ชนิดข้อสอบ</legend>
+      <div class="tiles">
+        <label class="tile"><input type="radio" name="kind" value="mc" checked><span><b>ปรนัย</b><small id="mcLeft">เลือกคำตอบที่ถูก สร้างได้อีก 9 ข้อ</small></span></label>
+        <label class="tile"><input type="radio" name="kind" value="tf"><span><b>ถูก/ผิด</b><small>สร้างได้อีก 13 ข้อ</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>รูปแบบคำถาม</legend>
+      <div class="tiles">
+        <label class="tile"><input type="radio" name="mode" value="normal" checked><span><b>ถามจากเนื้อหา</b><small>ถามสิ่งที่อยู่ในเอกสาร</small></span></label>
+        <label class="tile"><input type="radio" name="mode" value="applied"><span><b>ประยุกต์</b><small>นำเนื้อหาไปใช้กับโจทย์ใหม่</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>ระดับความยาก</legend>
+      <div class="tiles three">
+        <label class="tile"><input type="radio" name="diff" value="easy"><span><b>ง่าย</b><small data-d="easy">เน้นความจำและทบทวน</small></span></label>
+        <label class="tile"><input type="radio" name="diff" value="medium" checked><span><b>ปานกลาง</b><small data-d="medium">ผสมผสานประยุกต์ความเข้าใจ</small></span></label>
+        <label class="tile"><input type="radio" name="diff" value="hard"><span><b>ยาก</b><small data-d="hard">ต้องคิดวิเคราะห์</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset id="choiceSet"><legend>จำนวนตัวเลือก <span class="muted small">ยิ่งเยอะยิ่งเดายาก</span></legend>
+      <div class="tiles three">
+        <label class="tile"><input type="radio" name="nch" value="4" checked><span><b>4 ตัวเลือก</b></span></label>
+        <label class="tile"><input type="radio" name="nch" value="5"><span><b>5 ตัวเลือก</b></span></label>
+        <label class="tile"><input type="radio" name="nch" value="6"><span><b>6 ตัวเลือก</b></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>จำนวนข้อ</legend>
+      <div class="stepper">
+        <button type="button" class="btn" aria-label="ลดจำนวน" onclick="step(-1)">−</button>
+        <output id="cnt" aria-live="polite">5</output>
+        <button type="button" class="btn" aria-label="เพิ่มจำนวน" onclick="step(1)">+</button>
+        <span class="quick"><span class="muted small">เลือกเร็ว</span><button type="button" class="btn btn-sm" onclick="setCount(3)">3</button><button type="button" class="btn btn-sm" onclick="setCount(5)">5</button><button type="button" class="btn btn-sm" onclick="setCount(10)">10</button><button type="button" class="btn btn-sm" onclick="setCount(15)">15</button></span>
+      </div>
+      <p class="muted small" id="leftTxt">สร้างได้อีก 9 ข้อ (รวมสูงสุด 15 ข้อต่อชนิด)</p>
+    </fieldset>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-pink btn-lg" type="submit" id="goBtn">สร้างข้อสอบ 5 ข้อ</button>
+      <button class="btn btn-lg" type="button" id="cfgCancel" onclick="setState('quiz','answer')">ยกเลิก</button>
+    </div>
+  </form>
+
+  <!-- กำลังออกข้อสอบ -->
+  <div class="state state-run q-state" data-g="quiz" data-s="run" hidden aria-live="polite">
+    <span class="tag"><i data-i="clock"></i>กำลังออกข้อสอบ ผ่านไป <span id="qsec">0</span> วินาที</span>
+    <h2>ปรนัย 5 ข้อ แบบถามตรงจากเนื้อหา</h2>
+    <div class="slots" id="slots"><span class="slot">1</span><span class="slot">2</span><span class="slot">3</span><span class="slot">4</span><span class="slot">5</span></div>
+    <p class="muted">ไปทำอย่างอื่นหรือปิดหน้านี้ได้ งานยังทำต่อ กลับมาที่หน้าข้อสอบเพื่อดูผล</p>
+  </div>
+
+  <!-- ไม่สำเร็จ -->
+  <div class="state state-err" data-g="quiz" data-s="err" hidden>
+    <span class="tag"><i data-i="alert"></i>ออกข้อสอบไม่สำเร็จ</span>
+    <h2>AI ไม่ตอบกลับภายใน 10 นาที</h2>
+    <p>ยังไม่นับจำนวนข้อ สร้างได้อีก 9 ข้อเท่าเดิม กดลองใหม่ได้เลย</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn btn-pink" onclick="runQuiz()">ลองใหม่</button><button class="btn" onclick="openCfg(false)">เปลี่ยนการตั้งค่า</button></div>
+  </div>
+
+  <!-- ทำข้อสอบทีละข้อ -->
+  <div data-g="quiz" data-s="answer">
+    <div class="prog">
+      <div class="row"><div><h2 id="qpos">ข้อ 1 จาก 4</h2><p class="muted small" id="qsub">ชุดใหม่ ขอ 5 ข้อ ได้มา 4 ข้อ</p></div><div class="qdots" id="qdots" aria-label="ไปที่ข้อ"></div></div>
+      <div class="bar"><b id="qbar"></b></div>
+    </div>
+    <div class="qcard" id="qcard"></div>
+    <div class="qnav">
+      <button class="btn" id="prevBtn" onclick="goQ(cur-1)"><i data-i="back"></i>ข้อก่อน</button>
+      <span class="muted" id="ansCount">ตอบแล้ว 0 จาก 4 ข้อ</span>
+      <button class="btn btn-pink" id="nextBtn" onclick="goQ(cur+1)">ข้อถัดไป<i data-i="next"></i></button>
+      <button class="btn btn-pink btn-lg" id="sendBtn" onclick="submitQuiz()" hidden>ส่งคำตอบ</button>
+    </div>
+    <div class="past" style="margin-top:34px"><b>ส่งไปแล้ว</b><span class="chip">ครั้งที่ 1 ได้ 3/4 (7 ธ.ค.)</span><button class="linkbtn" onclick="toast('เปิดดูข้อที่ทำแล้ว 4 ข้อ พร้อมเฉลย')">ดูข้อที่ทำแล้ว</button></div>
+    <div class="past" style="border-top:0;padding-top:4px"><b>ข้อสอบของเอกสารนี้</b><span class="chip" id="capMc">ปรนัย 6/15</span><span class="chip">ถูก/ผิด 2/15</span>
+      <button class="btn btn-sm" style="margin-left:auto" onclick="openCfg(false)"><i data-i="plus"></i>เพิ่มข้อสอบ</button></div>
+  </div>
+
+  <!-- ผลสอบ -->
+  <div data-g="quiz" data-s="result" hidden>
+    <div class="score">
+      <div class="n" id="scoreN" aria-live="polite">0<small>/4</small></div>
+      <div>
+        <div class="lbl">ส่งครั้งที่ 2 แล้ว</div>
+        <div class="marks" id="marks"></div>
+        <p id="scoreTxt">ถูก 3 ข้อ ผิด 1 ข้อ คำตอบที่ส่งแล้วแก้ไม่ได้</p>
+      </div>
+    </div>
+    <div class="acts-row">
+      <button class="btn btn-pink" onclick="retake()">ทำข้อสอบใหม่</button>
+      <button class="btn" onclick="openCfg(false)"><i data-i="plus"></i>เพิ่มข้อสอบ</button>
+      <span class="muted small">ทำใหม่ = ทำทุกข้อของเอกสารนี้อีกรอบ คะแนนครั้งก่อนยังเก็บไว้</span>
+    </div>
+    <h2 style="margin:36px 0 10px">เฉลยทีละข้อ</h2>
+    <div class="review" id="review"></div>
+    <div class="past" style="margin-top:30px;border-top:0"><b>ประวัติการส่ง</b><span class="chip">ครั้งที่ 1 ได้ 3/4 (7 ธ.ค.)</span><span class="chip" id="hist2">ครั้งที่ 2 ได้ 3/4 (วันนี้)</span></div>
+  </div>
+</div></main>
+
+<div class="scrim" id="saveDlg" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="saveH">
+    <h2 id="saveH">เก็บข้อนี้ลงชุดไหน</h2>
+    <p class="muted" id="saveQ"></p>
+    <div class="tiles one">
+      <label class="tile"><input type="radio" name="set" checked><span><b>ทบทวนสุขศึกษา ม.2</b><small>12 ข้อ</small></span></label>
+      <label class="tile"><input type="radio" name="set"><span><b>ข้อสอบกลางภาค ม.2</b><small>30 ข้อ</small></span></label>
+      <label class="tile"><input type="radio" name="set" disabled><span><b>ฝึกเรื่องหัวใจ</b><small>มีข้อนี้ในชุดแล้ว</small></span></label>
+    </div>
+    <label class="muted small" for="newSet">หรือสร้างชุดใหม่</label>
+    <input id="newSet" placeholder="ตั้งชื่อชุดใหม่" style="border:2px solid var(--line);border-radius:12px;padding:10px 14px">
+    <div class="acts"><button class="btn" onclick="closeSave()">ยกเลิก</button><button class="btn btn-blue" onclick="confirmSave()">เก็บลงชุด</button></div>
+  </div>
+</div>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">ข้อสอบ: <button onclick="openCfg(true)">ยังไม่มีข้อสอบ</button><button onclick="openCfg(false)">เพิ่มข้อสอบ</button><button onclick="runQuiz()">กำลังออก</button><button onclick="stopQ();setState('quiz','err')">ไม่สำเร็จ</button></div>
+  <div class="row"><button onclick="resetAns()">ทำข้อสอบ</button><button onclick="answers=[1,2,1,1];submitQuiz()">ผลสอบ</button><button onclick="capFull()">ปรนัยครบ 15 ข้อ</button></div>
+</details>
+
+<script>
+window.START_GROUP = 'quiz';
+const QS = [
+  { kind:'ปรนัย', pages:'1–6', q:'อาหารหมู่ใดเป็นแหล่งพลังงานหลักของร่างกาย',
+    ch:['หมู่ 1 เนื้อสัตว์ ไข่ นม และถั่ว','หมู่ 2 ข้าว แป้ง และน้ำตาล','หมู่ 3 ผักต่าง ๆ','หมู่ 4 ผลไม้'], a:1,
+    ex:'ข้าว แป้ง และน้ำตาลให้พลังงานหลักแก่ร่างกาย (หน้า 4)' },
+  { kind:'ปรนัย', pages:'7–10', q:'ห้องใดของหัวใจทำหน้าที่สูบเลือดไปเลี้ยงร่างกาย',
+    ch:['ห้องบนขวา','ห้องบนซ้าย','ห้องล่างขวา','ห้องล่างซ้าย'], a:3,
+    ex:'ห้องล่างซ้ายมีผนังหนาที่สุด สูบเลือดแดงออกทางหลอดเลือดแดงใหญ่ (หน้า 8)' },
+  { kind:'ถูก/ผิด', pages:'15–20', q:'วัยรุ่นนอนหลับวันละ 5–6 ชั่วโมงก็เพียงพอ', ch:['จริง','เท็จ'], a:1,
+    ex:'วัยรุ่นควรนอนวันละ 8–10 ชั่วโมง (หน้า 16)' },
+  { kind:'ปรนัย', mode:'ประยุกต์', pages:'7–10', q:'นักเรียนคนหนึ่งวัดชีพจรขณะนั่งพักได้ 72 ครั้งต่อนาที ข้อใดถูกต้อง',
+    ch:['ต่ำกว่าเกณฑ์ปกติ','อยู่ในเกณฑ์ปกติ','สูงกว่าเกณฑ์ปกติ','ต้องพบแพทย์ทันที'], a:1,
+    ex:'ชีพจรขณะพักของคนปกติอยู่ระหว่าง 60–100 ครั้งต่อนาที (หน้า 9)' }
+];
+const L = ['ก','ข','ค','ง'];
+let cur = 0, answers = [null,null,null,null], saved = new Set();
+const ELL = '<svg viewBox="0 0 62 62" aria-hidden="true"><ellipse cx="31" cy="31" rx="27" ry="24" transform="rotate(-8 31 31)"/></svg>';
+
+function chips(q){
+  return `<span class="chip">${q.kind}</span>${q.mode?`<span class="chip">${q.mode}</span>`:''}<span class="chip">${q.diff||'ปานกลาง'}</span>`;
+}
+function saveBtn(i){
+  const on = saved.has(i);
+  return `<button class="btn btn-sm ${on?'saved':''}" data-save="${i}" onclick="toggleSave(${i})">${icon(on?'check':'save')}${on?'เก็บแล้ว':'เก็บลงคลัง'}</button>`;
+}
+let saveIdx = null;
+function toggleSave(i){ if (saved.has(i)) { toast('ข้อนี้อยู่ในคลังแล้ว'); return; } saveIdx = i; $('#saveQ').textContent = QS[i].q; $('#saveDlg').hidden = false; }
+function closeSave(){ $('#saveDlg').hidden = true; }
+function confirmSave(){ saved.add(saveIdx); closeSave(); const set = $('#newSet').value.trim() || $('input[name="set"]:checked').closest('label').querySelector('b').textContent;
+  $$('[data-save="'+saveIdx+'"]').forEach(b => b.outerHTML = saveBtn(saveIdx)); toast('เก็บลงชุด "' + set + '" แล้ว'); }
+
+function renderQ(){
+  const q = QS[cur], tf = q.ch.length === 2;
+  $('#qcard').innerHTML = `
+    <div class="chips">${chips(q)}${saveBtn(cur)}</div>
+    <p class="qt">${q.q}</p>
+    <div class="choices ${tf?'tf':''}" role="group" aria-label="ตัวเลือก">
+      ${q.ch.map((c,j)=>`<button class="choice" aria-pressed="${answers[cur]===j}" data-j="${j}"><span class="lt">${L[j]}${ELL}</span><span>${c}</span></button>`).join('')}
+    </div>
+`;
+  $$('#qcard .choice').forEach(b => b.onclick = () => { answers[cur] = +b.dataset.j; $$('#qcard .choice').forEach(x => x.setAttribute('aria-pressed', x===b)); refresh(); });
+  refresh();
+}
+function refresh(){
+  const n = answers.filter(a => a!==null).length;
+  $('#qpos').textContent = `ข้อ ${cur+1} จาก ${QS.length}`;
+  $('#qdots').innerHTML = QS.map((_,i)=>`<button class="qdot ${answers[i]!==null?'ans':''}" ${i===cur?'aria-current="step"':''} aria-label="ข้อ ${i+1}${answers[i]!==null?' ตอบแล้ว':''}" onclick="goQ(${i})">${i+1}</button>`).join('');
+  $('#qbar').parentElement.style.setProperty('--w', (n/QS.length*100)+'%'); $('#qbar').style.width = (n/QS.length*100)+'%';
+  $('#ansCount').textContent = n===QS.length ? 'ตอบครบแล้ว ส่งได้เลย' : `ตอบแล้ว ${n} จาก ${QS.length} ข้อ`;
+  $('#prevBtn').disabled = cur===0;
+  const last = cur===QS.length-1;
+  $('#nextBtn').hidden = last; $('#sendBtn').hidden = !last;
+  $('#sendBtn').disabled = n<QS.length;
+  $('#sendBtn').textContent = n<QS.length ? `ยังไม่ได้ตอบ ${QS.length-n} ข้อ` : `ส่งคำตอบ ${QS.length} ข้อ`;
+}
+function goQ(i){ if(i<0||i>=QS.length) return; cur = i; renderQ(); }
+function resetAns(){ answers=[null,null,null,null]; cur=0; setState('quiz','answer'); renderQ(); }
+
+function submitQuiz(){
+  setState('quiz','result');
+  const ok = answers.map((a,i)=>a===QS[i].a), right = ok.filter(Boolean).length;
+  $('#scoreTxt').textContent = `ถูก ${right} ข้อ ผิด ${QS.length-right} ข้อ คำตอบที่ส่งแล้วแก้ไม่ได้`;
+  $('#hist2').textContent = `ครั้งที่ 2 ได้ ${right}/4 (วันนี้)`;
+  $('#marks').innerHTML = ok.map((g,i)=>`<span class="mark ${g?'ok':'no'}"><span>${icon(g?'check':'x')}</span>ข้อ ${i+1}</span>`).join('');
+  $$('#marks .mark').forEach((m,i)=>setTimeout(()=>m.classList.add('show'), calm?0:300+i*220));
+  let k = 0; const N = $('#scoreN'); N.innerHTML = `0<small>/4</small>`;
+  const up = setInterval(()=>{ if(k>=right){clearInterval(up);return;} k++; N.innerHTML = `${k}<small>/4</small>`; }, calm?0:260);
+  $('#review').innerHTML = QS.map((q,i)=>{
+    const g = ok[i], mine = answers[i];
+    return `<div class="rv"><div class="rvh"><span class="num">${i+1}</span><b>${q.q}</b>
+      <span class="verdict ${g?'ok':'no'}">${icon(g?'check':'x')}${g?'ถูก':'ผิด'}</span></div>
+      <div class="body">
+        <p>คำตอบของคุณ: <b>${q.ch.length===2?'':L[mine]+' '}${q.ch[mine]}</b></p>
+        ${g?'':`<p>คำตอบที่ถูก: <b>${q.ch.length===2?'':L[q.a]+' '}${q.ch[q.a]}</b></p>`}
+        <p class="ex"><b>เฉลย</b> ${q.ex}</p>
+        <div class="foot">${chips(q)}${saveBtn(i)}</div>
+      </div></div>`;
+  }).join('');
+  scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ตั้งค่า */
+let count = 5, left = 9, qt;
+function setCount(n){ count = Math.max(1, Math.min(left, n)); $('#cnt').textContent = count; $('#goBtn').textContent = `สร้างข้อสอบ ${count} ข้อ`; if (n > left) toast(`สร้างได้อีกแค่ ${left} ข้อ`); }
+function step(d){ setCount(count + d); }
+const DIFF = { normal:{easy:'เน้นความจำและทบทวน',medium:'ผสมผสานประยุกต์ความเข้าใจ',hard:'ต้องคิดวิเคราะห์'},
+               applied:{easy:'เปลี่ยนตัวเลขจากในเอกสาร',medium:'ใช้กับสถานการณ์จริง',hard:'ต้องคิดหลายขั้น'} };
+document.addEventListener('change', e => {
+  if (e.target.name === 'mode') $$('[data-d]').forEach(x => x.textContent = DIFF[e.target.value][x.dataset.d]);
+  if (e.target.name === 'kind') { const tf = e.target.value === 'tf'; $('#choiceSet').hidden = tf; left = tf ? 13 : ($('#capMc').textContent.includes('15/15') ? 0 : 9);
+    $('#leftTxt').textContent = `สร้างได้อีก ${left} ข้อ (รวมสูงสุด 15 ข้อต่อชนิด)`; setCount(Math.min(count, left)); }
+});
+function retake(){ resetAns(); $('#qsub').textContent = 'ทำใหม่ คะแนนครั้งก่อนยังเก็บไว้'; toast('เริ่มทำใหม่ คะแนนครั้งก่อนยังเก็บไว้'); scrollTo({top:0,behavior:'smooth'}); }
+function openCfg(empty){
+  stopQ(); setState('quiz','config');
+  $('#cfgH').textContent = empty ? 'ยังไม่มีข้อสอบ เริ่มสร้างกันเลย' : 'เพิ่มข้อสอบ';
+  $('#cfgCancel').hidden = empty;
+}
+function capFull(){
+  openCfg(false); const mc = $('input[value="mc"]'); mc.disabled = true; $('input[value="tf"]').checked = true;
+  $('#mcLeft').textContent = 'ครบ 15 ข้อแล้ว'; $('#capMc').textContent = 'ปรนัย 15/15'; left = 13; $('#choiceSet').hidden = true; $('#leftTxt').textContent = 'สร้างได้อีก 13 ข้อ (รวมสูงสุด 15 ข้อต่อชนิด)';
+}
+function stopQ(){ clearInterval(qt); }
+function runQuiz(){
+  stopQ(); setState('quiz','run'); const s = $$('#slots .slot'); s.forEach(x=>x.classList.remove('on'));
+  let t = 0; $('#qsec').textContent = 0;
+  qt = setInterval(()=>{ t++; $('#qsec').textContent = t; if (t<=4) s[t-1].classList.add('on'); if (t>=6){ stopQ(); resetAns(); toast('ได้ข้อสอบใหม่ 4 ข้อ'); } }, 900);
+}
+document.addEventListener('state', e => {
+  if (e.detail.group !== 'quiz') return;
+  $('#quizSmall').textContent = e.detail.s==='run' ? 'กำลังออกข้อสอบ' : '8 ข้อ';
+});
+document.addEventListener('DOMContentLoaded', () => { renderQ(); });
+</script>
+</body>
+</html>

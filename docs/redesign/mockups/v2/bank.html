@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คลังข้อสอบ | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.bank{max-width:1000px}
+.lhead p{margin-top:4px}
+.newset{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:20px 22px;border-radius:22px;background:var(--blue-tint);border:2px solid var(--blue)}
+.newset label{display:grid;gap:6px;flex:1;min-width:260px;font-family:var(--head);font-weight:500}
+.newset input{border:2px solid var(--line);border-radius:14px;padding:12px 16px;font-size:1.05rem;background:#fff;font-family:var(--body);font-weight:400}
+.slist{list-style:none;margin:0;padding:0;border-top:2px solid var(--soft)}
+.srow{display:grid;grid-template-columns:1fr auto auto 52px;gap:16px;align-items:center;padding:12px 6px;border-bottom:2px solid var(--soft);position:relative}
+.srow:hover{background:var(--wash)}
+.smain{display:grid;grid-template-columns:56px 1fr;gap:16px;align-items:center;text-decoration:none}
+.smain b{font-family:var(--head);font-weight:500;font-size:1.12rem;display:block}
+.smain:hover b{text-decoration:underline;text-underline-offset:4px}
+.smain small{color:var(--ink2);font-size:.89rem}
+.stack{width:52px;height:52px;position:relative}
+.stack i,.stack span{position:absolute;width:40px;height:44px;border:2px solid var(--ink);border-radius:9px;background:#fff}
+.stack span:nth-child(1){left:10px;top:0;background:var(--pink)}
+.stack span:nth-child(2){left:5px;top:4px;background:var(--sun)}
+.stack span:nth-child(3){left:0;top:8px;background:#fff}
+.mbtn{width:48px;min-height:44px;padding:0}
+.menu{position:absolute;right:6px;top:calc(100% - 6px);z-index:30;background:#fff;border:2px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);padding:6px;display:grid;min-width:200px;animation:pop .15s ease-out}
+.menu button{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:10px 12px;border-radius:10px;font-weight:500;cursor:pointer}
+.menu button:hover{background:var(--wash)}
+.menu .del{color:var(--bad)}
+.skel{height:76px;border-radius:14px;background:linear-gradient(90deg,var(--wash) 30%,#E8EBF1 50%,var(--wash) 70%);background-size:300% 100%;animation:sh 1.2s linear infinite;margin-bottom:10px}
+@keyframes sh{to{background-position:-150% 0}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative}
+.tile input{position:absolute;opacity:0}
+.tile span{display:grid;gap:2px;padding:12px 16px;border:2px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);background:#fff;cursor:pointer;margin-bottom:4px}
+.tile b{font-family:var(--head);font-weight:500;font-size:1.08rem}
+.tile small{color:var(--ink2);font-weight:500;font-size:.85rem}
+.tile input:checked + span{background:var(--blue-tint);border-color:var(--blue);box-shadow:0 4px 0 var(--blue)}
+.tile input:focus-visible + span{outline:3px solid var(--blue);outline-offset:3px}
+.fname{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--wash);border:2px solid var(--line);font-weight:500;word-break:break-all}
+@media (max-width:900px){ .srow{grid-template-columns:1fr auto 52px} .srow .when{display:none} }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="docs.html">เอกสารของฉัน</a>
+    <a href="bank.html" aria-current="page">คลังข้อสอบ</a>
+  </nav>
+  <div class="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<main class="page"><div class="wrap bank">
+  <div class="lhead">
+    <h1>คลังข้อสอบ</h1>
+    <p class="muted">เก็บข้อสอบที่ชอบไว้เป็นชุด แก้ไขได้ เพิ่มข้อเองได้ และส่งออกเป็น PDF</p>
+  </div>
+
+  <form class="newset" onsubmit="event.preventDefault();addSet()">
+    <label>ชุดใหม่<input id="setName" placeholder="เช่น ทบทวนก่อนสอบกลางภาค"></label>
+    <button class="btn btn-blue" type="submit"><i data-i="plus"></i>สร้างชุดใหม่</button>
+  </form>
+
+  <div data-g="bank" data-s="ok">
+    <ul class="slist" id="slist">
+      <li class="srow"><a class="smain" href="set.html"><span class="stack"><span></span><span></span><span></span></span><span><b>ทบทวนสุขศึกษา ม.2</b><small>12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ</small></span></a>
+        <span class="muted small when">แก้ล่าสุด 8 ธ.ค.</span>
+        <button class="btn btn-sm" onclick="openExport(this)"><i data-i="file"></i>ส่งออก PDF</button>
+        <button class="btn btn-sm mbtn" aria-label="จัดการชุด" aria-haspopup="menu"><i data-i="more"></i></button></li>
+      <li class="srow"><a class="smain" href="set.html"><span class="stack"><span></span><span></span><span></span></span><span><b>ข้อสอบกลางภาค ม.2</b><small>30 ข้อ จาก 4 เอกสาร</small></span></a>
+        <span class="muted small when">แก้ล่าสุด 5 ธ.ค.</span>
+        <button class="btn btn-sm" onclick="openExport(this)"><i data-i="file"></i>ส่งออก PDF</button>
+        <button class="btn btn-sm mbtn" aria-label="จัดการชุด" aria-haspopup="menu"><i data-i="more"></i></button></li>
+      <li class="srow"><a class="smain" href="set.html"><span class="stack"><span></span><span></span><span></span></span><span><b>ฝึกเรื่องหัวใจ</b><small>5 ข้อ จาก 1 เอกสาร</small></span></a>
+        <span class="muted small when">แก้ล่าสุด 2 ธ.ค.</span>
+        <button class="btn btn-sm" onclick="openExport(this)"><i data-i="file"></i>ส่งออก PDF</button>
+        <button class="btn btn-sm mbtn" aria-label="จัดการชุด" aria-haspopup="menu"><i data-i="more"></i></button></li>
+    </ul>
+  </div>
+
+  <div data-g="bank" data-s="loading" hidden><div class="skel"></div><div class="skel"></div></div>
+
+  <div class="state state-empty" data-g="bank" data-s="empty" style="--tint:var(--wash);--cd:var(--line)" hidden>
+    <span class="big-ic" style="--c:var(--pink);--cd:var(--pink-dk)"><i data-i="save"></i></span>
+    <h2>ยังไม่มีชุดข้อสอบ</h2>
+    <p>ตั้งชื่อชุดแรกในกล่องด้านบน แล้วกด "เก็บลงคลัง" ใต้ข้อสอบที่ชอบในหน้าข้อสอบของเอกสาร</p>
+  </div>
+
+  <div class="state state-err" data-g="bank" data-s="err" hidden>
+    <span class="tag"><i data-i="alert"></i>โหลดคลังข้อสอบไม่สำเร็จ</span>
+    <h2>ดึงรายการชุดข้อสอบไม่ได้ตอนนี้</h2>
+    <p>ข้อสอบในคลังยังอยู่ครบ แค่เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง</p>
+    <button class="btn btn-blue" onclick="setState('bank','loading');setTimeout(()=>setState('bank','ok'),900)">ลองใหม่</button>
+  </div>
+</div></main>
+
+<!-- ส่งออก PDF -->
+<div class="scrim" id="expDlg" hidden>
+  <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="expH" onsubmit="event.preventDefault();doExport()">
+    <h2 id="expH">ส่งออก “<span class="sname">ทบทวนสุขศึกษา ม.2</span>” เป็น PDF</h2>
+    <div class="tiles">
+      <label class="tile"><input type="radio" name="ex" value="q" checked><span><b>ข้อสอบอย่างเดียว</b><small>แจกนักเรียนทำ</small></span></label>
+      <label class="tile"><input type="radio" name="ex" value="a"><span><b>ข้อสอบพร้อมเฉลย</b><small>เฉลยและคำอธิบายท้ายแต่ละข้อ</small></span></label>
+    </div>
+    <p class="muted small">ชื่อไฟล์ที่จะได้</p>
+    <div class="fname"><i data-i="file"></i><span id="fname">ทบทวนสุขศึกษา ม.2.pdf</span></div>
+    <div class="acts"><button class="btn" type="button" onclick="$('#expDlg').hidden=true">ยกเลิก</button><button class="btn btn-blue" type="submit">ดาวน์โหลด PDF</button></div>
+  </form>
+</div>
+
+<!-- ลบชุด -->
+<div class="scrim" id="delDlg" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delH">
+    <span class="tag" style="color:var(--bad)"><i data-i="trash"></i>ลบชุดข้อสอบ</span>
+    <h2 id="delH">ลบชุด “<span class="sname">ทบทวนสุขศึกษา ม.2</span>” ใช่ไหม</h2>
+    <p>ข้อสอบ <b id="delN">12 ข้อ</b> ในชุดนี้จะถูกลบไปด้วย และกู้คืนไม่ได้</p>
+    <p class="note"><i data-i="file"></i><span>เอกสารต้นทางและข้อสอบในหน้าเอกสารไม่ได้รับผลกระทบ</span></p>
+    <div class="acts"><button class="btn" onclick="$('#delDlg').hidden=true">ยกเลิก</button><button class="btn btn-bad" onclick="doDel()">ลบชุดและข้อสอบในชุด</button></div>
+  </div>
+</div>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">คลัง: <button onclick="setState('bank','ok')">ปกติ</button><button onclick="setState('bank','loading')">กำลังโหลด</button><button onclick="setState('bank','empty')">ว่าง</button><button onclick="setState('bank','err')">โหลดไม่ได้</button></div>
+  <div class="row">ลองกด "ส่งออก PDF" หรือปุ่ม ••• ท้ายแถว <a href="set.html">เปิดชุด</a></div>
+</details>
+
+<script>
+let curRow = null;
+const nameOf = row => row.querySelector('.smain b').textContent;
+function setNames(n){ $$('.sname').forEach(x => x.textContent = n); }
+function openExport(btn){ curRow = btn.closest('.srow'); setNames(nameOf(curRow)); updFile(); $('#expDlg').hidden = false; }
+function updFile(){ const a = $('input[name="ex"]:checked').value === 'a'; $('#fname').textContent = `${curRow ? nameOf(curRow) : 'ชุด'}${a ? ' (เฉลย)' : ''}.pdf`; }
+document.addEventListener('change', e => { if (e.target.name === 'ex') updFile(); });
+function doExport(){ $('#expDlg').hidden = true; toast('ดาวน์โหลด ' + $('#fname').textContent); }
+function closeMenus(){ $$('.menu').forEach(m => m.remove()); }
+function openMenu(btn){
+  closeMenus(); curRow = btn.closest('.srow');
+  const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role','menu');
+  m.innerHTML = `<button role="menuitem" data-a="ren">${icon('pen')}เปลี่ยนชื่อชุด</button><button role="menuitem" class="del" data-a="del">${icon('trash')}ลบชุด</button>`;
+  curRow.append(m); m.querySelector('button').focus();
+  m.onclick = e => { const a = e.target.closest('button')?.dataset.a; closeMenus();
+    if (a === 'ren') { const b = curRow.querySelector('.smain b'); const v = prompt('ชื่อชุดใหม่ (ในเว็บจริงเป็นกล่องแก้ชื่อในแถว เหมือนหน้าเอกสารของฉัน)', b.textContent); if (v) { b.textContent = v; toast('เปลี่ยนชื่อชุดแล้ว'); } }
+    if (a === 'del') { setNames(nameOf(curRow)); $('#delN').textContent = curRow.querySelector('.smain small').textContent.split(' ')[0] + ' ข้อ'; $('#delDlg').hidden = false; } };
+}
+function doDel(){ $('#delDlg').hidden = true; curRow.style.transition = 'opacity .3s'; curRow.style.opacity = 0; setTimeout(() => curRow.remove(), 300); toast('ลบชุดแล้ว'); }
+function addSet(){
+  const v = $('#setName').value.trim(); if (!v) { toast('ตั้งชื่อชุดก่อน'); $('#setName').focus(); return; }
+  setState('bank','ok');
+  $('#slist').insertAdjacentHTML('afterbegin', `<li class="srow"><a class="smain" href="set.html"><span class="stack"><span></span><span></span><span></span></span><span><b>${v}</b><small>0 ข้อ</small></span></a><span class="muted small when">เพิ่งสร้าง</span><button class="btn btn-sm" onclick="openExport(this)" disabled>${icon('file')}ส่งออก PDF</button><button class="btn btn-sm mbtn" aria-label="จัดการชุด" aria-haspopup="menu">${icon('more')}</button></li>`);
+  $('#setName').value = ''; toast('สร้างชุด "' + v + '" แล้ว');
+}
+document.addEventListener('click', e => { const mb = e.target.closest('.mbtn'); if (mb) { openMenu(mb); return; } if (!e.target.closest('.menu')) closeMenus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenus(); $('#expDlg').hidden = true; $('#delDlg').hidden = true; } });
+</script>
+</body>
+</html>

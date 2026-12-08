@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduGen ภาพตัวอย่าง ก: ปากกาเน้นข้อความ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* แบบ ก "ปากกาเน้นข้อความ"
+   ความคิด: คนอ่านชีทแล้วเอาปากกาเน้นข้อความขีดสิ่งสำคัญ
+   แต่ละเครื่องมือมีสีปากกาของตัวเอง: สรุป=เหลือง ข้อสอบ=ชมพู ถาม-ตอบ=ฟ้า โน้ต=เขียว
+   สีปากกาใช้เป็น "พื้นหลังตัวหนังสือสีดำ" เท่านั้น ไม่ใช้เป็นสีตัวหนังสือ (ผ่าน 7:1 ทุกคู่) */
+:root{
+  --paper:#FFFFFF; --ink:#1C1C1C; --ink2:#3A3A3A; --rule:#6E6E6E;
+  --pen:#1B2BC7;            /* ปากกาน้ำเงิน: ปุ่มหลัก ลิงก์ (ตัวขาวบนนี้ 9.5:1) */
+  --mk-y:#FFE14D; --mk-p:#FF9BE0; --mk-c:#7FE0FF; --mk-g:#8CF5A8; --mk-o:#FFB866;
+  --good:#065F2A; --bad:#A8120C; --bad-bg:#FFC2C2;
+  --head:"IBM Plex Sans Thai",sans-serif; --body:"IBM Plex Sans Thai Looped",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:18px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.75;font-weight:400}
+h1,h2,h3,h4{font-family:var(--head);line-height:1.35;margin:0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+
+/* ปากกาเน้นข้อความ: ขีดจากซ้ายไปขวา ไม่ทับขอบบน-ล่างเต็ม ให้ดูเหมือนปากกาจริง */
+.mk{--c:var(--mk-y);background-image:linear-gradient(transparent 14%,var(--c) 14%,var(--c) 90%,transparent 90%);
+  background-repeat:no-repeat;background-size:0% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  transition:background-size .7s cubic-bezier(.6,0,.2,1);padding:0 .15em}
+.mk.on{background-size:100% 100%}
+.mk-y{--c:var(--mk-y)} .mk-p{--c:var(--mk-p)} .mk-c{--c:var(--mk-c)} .mk-g{--c:var(--mk-g)} .mk-o{--c:var(--mk-o)}
+
+/* ---------- ส่วนหัว ---------- */
+.top{display:flex;align-items:center;gap:20px;padding:12px 28px;border-bottom:3px solid var(--ink);position:sticky;top:0;background:var(--paper);z-index:20}
+.logo{font-family:var(--head);font-weight:700;font-size:1.55rem;letter-spacing:-.01em;background:none;border:0;padding:0 .2em}
+.logo .mk{padding:0 .25em}
+.nav{display:flex;gap:6px;margin-left:8px}
+.nav button{background:none;border:2px solid transparent;border-radius:6px;padding:6px 14px;font-weight:600;font-family:var(--head)}
+.nav button[aria-current="page"]{border-color:var(--ink)}
+.nav button:hover{border-color:var(--rule)}
+.who{margin-left:auto;display:flex;align-items:center;gap:12px;font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 20px;font-family:var(--head);font-weight:600;border:2px solid var(--ink);background:var(--paper);min-height:48px}
+.btn:hover{background:#F2F2F2}
+.btn-pen{background:var(--pen);border-color:var(--pen);color:#fff}
+.btn-pen:hover{background:#13208F}
+.btn[disabled]{background:#E6E6E6;border-color:#9A9A9A;color:#3A3A3A;cursor:not-allowed}
+.ico{width:22px;height:22px;flex:none}
+
+/* ---------- หน้าแรก ---------- */
+.home{max-width:980px;margin:0 auto;padding:56px 28px 80px}
+.home h1{font-size:2.6rem;max-width:23ch}
+.home .lede{font-size:1.15rem;color:var(--ink2);max-width:46ch;margin:16px 0 36px}
+.drop{border:3px dashed var(--ink);border-radius:14px;padding:30px;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center}
+.drop .big{font-family:var(--head);font-size:1.35rem;font-weight:700}
+.drop p{margin:2px 0 0;color:var(--ink2)}
+.or{display:flex;align-items:center;gap:16px;margin:28px 0 16px;font-weight:600}
+.or::before,.or::after{content:"";height:2px;background:var(--rule);flex:1}
+.typebox{border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.typebox textarea{width:100%;min-height:120px;border:0;padding:18px 20px;font:inherit;resize:vertical;outline:none}
+.typebox .row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 12px 20px;border-top:2px solid #E0E0E0;gap:12px}
+.typebox .row span{color:var(--ink2)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:56px}
+.tools h3{font-size:1.15rem;margin-bottom:6px;display:inline-block}
+.tools p{margin:0;color:var(--ink2);font-size:.95rem}
+
+/* ---------- หน้ารออัปโหลด ---------- */
+.wait{position:fixed;inset:0;background:rgba(255,255,255,.97);z-index:50;display:none;align-items:center;justify-content:center}
+.wait.show{display:flex}
+.wait .box{width:min(560px,92vw);border:3px solid var(--ink);border-radius:16px;padding:32px 36px;background:#fff}
+.wait h2{font-size:1.5rem}
+.wait .file{color:var(--ink2);margin:4px 0 22px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;font-weight:500}
+.steps .dot{width:30px;height:30px;border-radius:50%;border:3px solid var(--rule);display:grid;place-items:center}
+.steps li.done .dot{border-color:var(--good);background:var(--good)}
+.steps li.done .dot svg{display:block}
+.steps .dot svg{display:none;width:18px;height:18px;stroke:#fff}
+.steps li.now .dot{border-color:var(--pen);border-top-color:transparent;animation:spin 1s linear infinite}
+.steps li.now b{font-weight:700}
+.steps small{display:block;color:var(--ink2);font-size:.85rem;font-weight:400}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- หน้าเอกสาร ---------- */
+.doc{padding:24px 28px 60px;max-width:1440px;margin:0 auto}
+.dochead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.dochead h1{font-size:1.9rem}
+.facts{display:flex;gap:10px;flex-wrap:wrap}
+.fact{border:2px solid var(--ink);border-radius:999px;padding:2px 14px;font-weight:500;font-size:.9rem}
+.dochead .acts{margin-left:auto;display:flex;gap:10px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:40px;margin-top:24px}
+.pane-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.pane-h h2{font-size:1.45rem}
+
+/* สรุป */
+.empty{border:2px dashed var(--rule);border-radius:12px;padding:26px;display:grid;gap:12px;justify-items:start}
+.empty p{margin:0;color:var(--ink2)}
+.job{border:2px solid var(--ink);border-radius:12px;padding:20px 22px}
+.job .bar{height:14px;border:2px solid var(--ink);border-radius:999px;margin:12px 0 8px;overflow:hidden;position:relative}
+.job .bar i{position:absolute;inset:0;width:40%;background:var(--mk-y);animation:slide 1.6s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.job p{margin:0;color:var(--ink2)}
+.err{border:3px solid var(--bad);border-radius:12px;padding:18px 22px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:start}
+.err .ico{color:var(--bad);width:28px;height:28px}
+.err b{color:var(--bad);font-family:var(--head);font-size:1.1rem}
+.err p{grid-column:2;margin:0}
+.err .btn{grid-column:2;justify-self:start;margin-top:8px}
+.overview{font-size:1.08rem;margin:0 0 22px}
+.sub{font-family:var(--head);font-size:1.1rem;margin:26px 0 10px}
+.keys{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.topics{border-top:2px solid var(--ink)}
+.topic{border-bottom:2px solid #D0D0D0}
+.topic summary{list-style:none;display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:12px 2px;cursor:pointer;font-weight:600;font-family:var(--head)}
+.topic summary::-webkit-details-marker{display:none}
+.topic summary svg{transition:transform .25s}
+.topic[open] summary svg{transform:rotate(90deg)}
+.pg{font-family:var(--body);font-weight:500;font-size:.88rem;border:2px solid var(--ink);border-radius:6px;padding:0 8px;white-space:nowrap}
+.topic p{margin:0 0 14px 38px;color:var(--ink2)}
+.nums{width:100%;border-collapse:collapse}
+.nums td{padding:8px 4px;border-bottom:2px solid #D0D0D0;vertical-align:baseline}
+.nums td:last-child{text-align:right;font-family:var(--head);font-weight:700;font-size:1.15rem;white-space:nowrap}
+.nums td:last-child small{font-family:var(--body);font-weight:500;font-size:.85rem;color:var(--ink2)}
+
+/* แท็บเครื่องมือ */
+.tabs{display:flex;gap:4px;border-bottom:3px solid var(--ink);margin-bottom:20px}
+.tab{background:none;border:0;padding:10px 18px 8px;font-family:var(--head);font-weight:700;font-size:1.08rem;position:relative}
+.tab span{padding:0 .2em}
+.tab[aria-selected="true"] span{background-size:100% 100%}
+.tab .count{font-family:var(--body);font-weight:500;font-size:.85rem;margin-left:4px}
+.panel{display:none}.panel.show{display:block}
+
+/* ข้อสอบ */
+.qbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.qbar .btn{min-height:44px;padding:6px 16px}
+.qbar .cap{font-family:var(--body);font-weight:500;font-size:.9rem;border-left:2px solid var(--ink);padding-left:10px;margin-left:2px}
+.history{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:10px 14px;border:2px solid var(--ink);border-radius:10px;align-items:center}
+.history b{font-family:var(--head)}
+.q{padding:18px 0;border-top:2px solid #D0D0D0}
+.q:first-of-type{border-top:2px solid var(--ink)}
+.qhead{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start}
+.qn{font-family:var(--head);font-weight:700;font-size:1.2rem;min-width:1.6em}
+.qt{font-weight:600}
+.qmeta{display:flex;gap:8px;margin:6px 0 10px 2.2em;flex-wrap:wrap}
+.chip{font-size:.82rem;font-weight:500;border:2px solid var(--rule);border-radius:6px;padding:0 8px;background:none}
+.save{border:2px solid var(--ink);background:none;border-radius:8px;padding:2px 12px;font-weight:600;font-size:.9rem;display:inline-flex;gap:6px;align-items:center}
+.choices{display:grid;gap:6px;margin-left:2.2em}
+.ch{display:grid;grid-template-columns:40px auto auto;justify-content:start;align-items:center;gap:12px;padding:6px 10px;border-radius:8px;border:2px solid transparent;text-align:left;background:none;width:100%}
+.ch:hover:not([disabled]){border-color:var(--rule)}
+.ch .lt{position:relative;width:34px;height:34px;display:grid;place-items:center;font-family:var(--head);font-weight:700}
+.ch .lt svg{position:absolute;inset:-6px;width:46px;height:46px;overflow:visible}
+.ch .lt ellipse{fill:none;stroke:var(--pen);stroke-width:3;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140;transition:stroke-dashoffset .45s ease-out}
+.ch.picked .lt ellipse{stroke-dashoffset:0}
+.ch[disabled]{cursor:default}
+.ch .txt{justify-self:start}
+.res{font-family:var(--head);font-weight:700;display:inline-flex;align-items:center;gap:6px;font-size:.95rem}
+.res.ok{color:var(--good)} .res.no{color:var(--bad)}
+.ch.right .txt{background-image:linear-gradient(transparent 14%,var(--mk-g) 14%,var(--mk-g) 90%,transparent 90%);background-size:100% 100%;background-repeat:no-repeat}
+.ch.wrong .txt{text-decoration:line-through;text-decoration-thickness:2px}
+.tfrow{display:flex;gap:10px;margin-left:2.2em}
+.tfrow .ch{grid-template-columns:40px auto auto;width:auto;padding-right:16px}
+.explain{margin:10px 0 0 2.2em;padding:10px 14px;border-left:4px solid var(--ink);background:#F4F4F4}
+.explain b{font-family:var(--head)}
+.base{margin:8px 0 0 2.2em}
+.base summary{cursor:pointer;font-weight:600;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
+.base div{padding:8px 14px;border:2px dashed var(--rule);border-radius:8px;margin-top:6px;font-size:.95rem}
+.submitbar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:3px solid var(--ink);padding-top:16px;margin-top:6px}
+.score{display:none;align-items:center;gap:18px;margin-top:18px;padding:16px 20px;border:3px solid var(--ink);border-radius:12px}
+.score.show{display:flex}
+.score .n{font-family:var(--head);font-size:2.4rem;font-weight:700;line-height:1}
+.mark{width:22px;height:22px}
+.mark path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .4s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* ถาม-ตอบ */
+.chat{display:grid;gap:18px}
+.ask{justify-self:end;max-width:85%;border:2px solid var(--ink);border-radius:12px 12px 2px 12px;padding:8px 14px;font-weight:500}
+.ans{max-width:92%}
+.ans .who2{font-family:var(--head);font-weight:700;font-size:.9rem;margin-bottom:2px}
+.ans p{margin:0}
+.src{display:inline-block;margin-top:6px;font-weight:500;font-size:.92rem}
+.notfound{display:inline-flex;align-items:center;gap:8px;font-weight:600;border:2px solid var(--ink);border-radius:8px;padding:2px 10px;margin-bottom:6px}
+.thinking{display:flex;align-items:center;gap:10px;color:var(--ink2);font-weight:500}
+.thinking i{width:10px;height:10px;background:var(--ink);border-radius:50%;animation:hop 1s infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:none}30%{transform:translateY(-6px)}}
+.askbox{display:flex;gap:10px;margin-top:20px;border:2px solid var(--ink);border-radius:12px;padding:6px 6px 6px 14px}
+.askbox input{flex:1;border:0;font:inherit;outline:none;min-width:0}
+.hint{color:var(--ink2);font-size:.9rem;margin:8px 0 0}
+.note textarea{width:100%;min-height:220px;border:2px solid var(--ink);border-radius:12px;padding:14px;font:inherit;resize:vertical}
+
+/* ลิ้นชักเอกสารของฉัน */
+.drawer{position:fixed;inset:0 auto 0 0;width:min(400px,92vw);background:#fff;border-right:3px solid var(--ink);z-index:40;transform:translateX(-102%);transition:transform .35s cubic-bezier(.6,0,.2,1);display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:2px solid var(--ink)}
+.drawer h2{font-size:1.3rem}
+.dlist{overflow:auto;padding:6px 20px 20px}
+.ditem{padding:12px 0;border-bottom:2px solid #D0D0D0}
+.ditem.cur .dn{background:var(--mk-y)}
+.dn{font-family:var(--head);font-weight:600;padding:0 .2em}
+.dm{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px;font-size:.88rem}
+.dm span{border:2px solid var(--rule);border-radius:6px;padding:0 7px;font-weight:500}
+.dact{display:flex;gap:14px}
+.dact button{background:none;border:0;padding:0;font-weight:600;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;display:inline-flex;gap:4px;align-items:center}
+.more{margin:14px 0 0;width:100%;justify-content:center}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35;display:none}
+.scrim.show{display:block}
+
+/* ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ) */
+.demo{position:fixed;right:14px;bottom:14px;z-index:60;background:#FFF6C9;border:2px dashed #7A5C00;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;max-width:270px;font-family:system-ui,sans-serif}
+.demo b{display:block;margin-bottom:4px}
+.demo button{font-size:12px;margin:2px;padding:3px 7px;border:1px solid #7A5C00;background:#fff;border-radius:5px}
+
+.view{display:none}.view.show{display:block}
+@media (max-width:1100px){
+  .split{grid-template-columns:1fr;gap:36px}
+  .tools{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .drop{grid-template-columns:1fr}
+  .nav{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .mk{background-size:100% 100%}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="logo" onclick="go('home')" aria-label="EduGen หน้าแรก"><span class="mk mk-y" id="logoMk">EduGen</span></button>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <button onclick="openDrawer()">เอกสารของฉัน</button>
+    <button>คลังข้อสอบ</button>
+  </nav>
+  <div class="who">
+    <span>มายด์</span>
+    <button class="btn" style="min-height:40px;padding:4px 14px">ออกจากระบบ</button>
+  </div>
+</header>
+
+<!-- ================= หน้าแรก ================= -->
+<main class="view show" id="v-home">
+  <section class="home">
+    <h1><span class="mk mk-y" id="heroMk">อัปโหลดชีท แล้วให้ EduGen ช่วยสรุป ออกข้อสอบ และตอบคำถาม</span></h1>
+    <p class="lede">ใช้ได้ทั้งนักเรียนที่อ่านทบทวน และครูที่ต้องการชุดข้อสอบพร้อมพิมพ์</p>
+
+    <div class="drop">
+      <svg class="ico" style="width:52px;height:52px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+      <div><div class="big">ลากไฟล์ PDF มาวางตรงนี้</div><p>ไฟล์ละไม่เกิน 300 หน้า ระบบจะอ่านข้อความและรูปในไฟล์ให้</p></div>
+      <button class="btn btn-pen" onclick="showWait()">เลือกไฟล์ PDF</button>
+    </div>
+
+    <div class="or">หรือพิมพ์เนื้อหาเอง</div>
+    <div class="typebox">
+      <textarea aria-label="พิมพ์เนื้อหา" placeholder="วางหรือพิมพ์เนื้อหาที่ต้องการ เช่น บทเรียนจากสมุดจด"></textarea>
+      <div class="row"><span>ข้อความที่พิมพ์จะเป็นเอกสาร 1 ชิ้น แก้ทีหลังไม่ได้</span><button class="btn">สร้างเอกสาร</button></div>
+    </div>
+
+    <div class="tools">
+      <div><h3><span class="mk mk-y on">สรุป</span></h3><p>ภาพรวม ประเด็นสำคัญ และหัวข้อพร้อมเลขหน้า</p></div>
+      <div><h3><span class="mk mk-p on">ข้อสอบ</span></h3><p>ปรนัยและถูก/ผิด แบบละไม่เกิน 15 ข้อ ตรวจคะแนนได้ทันที</p></div>
+      <div><h3><span class="mk mk-c on">ถาม-ตอบ</span></h3><p>ถามต่อเนื่องได้ ตอบพร้อมบอกหน้าที่มา</p></div>
+      <div><h3><span class="mk mk-g on">โน้ต</span></h3><p>จดของตัวเองไว้กับเอกสาร บันทึกให้อัตโนมัติ</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= หน้าเอกสาร ================= -->
+<main class="view" id="v-doc">
+  <div class="doc">
+    <div class="dochead">
+      <div>
+        <h1>สุขศึกษา ม.2 บทที่ 3.pdf</h1>
+      </div>
+      <div class="facts"><span class="fact">PDF 20 หน้า</span><span class="fact">แบ่งได้ 4 เรื่อง</span><span class="fact">อัปโหลด 8 ธ.ค. 2569</span></div>
+      <div class="acts">
+        <button class="btn" onclick="openDrawer()">เอกสารอื่น</button>
+        <button class="btn btn-pen" onclick="go('home')">เอกสารใหม่</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <!-- ซ้าย: สรุป -->
+      <section aria-labelledby="sumh">
+        <div class="pane-h"><h2 id="sumh"><span class="mk mk-y on">สรุป</span></h2></div>
+
+        <div id="sum-none" class="empty" hidden>
+          <p><b>ยังไม่ได้สรุปเอกสารนี้</b><br>สรุปได้ครั้งเดียวต่อเอกสาร ใช้เวลาราว 1–2 นาที</p>
+          <button class="btn btn-pen" onclick="runSummary()">สรุปเนื้อหา</button>
+        </div>
+
+        <div id="sum-run" class="job" hidden>
+          <b style="font-family:var(--head);font-size:1.1rem">กำลังสรุป 4 เรื่อง…</b>
+          <div class="bar"><i></i></div>
+          <p>ผ่านไป <span id="sec">0</span> วินาที · ปิดหรือรีเฟรชหน้านี้ได้ งานยังทำต่อ</p>
+        </div>
+
+        <div id="sum-err" class="err" hidden>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+          <b>สรุปไม่สำเร็จ</b>
+          <p>AI ไม่ตอบกลับภายใน 10 นาที ยังไม่เสียสิทธิ์สรุป กดลองใหม่ได้</p>
+          <button class="btn btn-pen" onclick="runSummary()">ลองสรุปใหม่</button>
+        </div>
+
+        <div id="sum-done">
+          <p class="overview">เอกสารนี้อธิบายการดูแลสุขภาพของวัยรุ่น 4 เรื่อง ได้แก่ อาหารหลัก 5 หมู่ การทำงานของหัวใจ การออกกำลังกาย และการนอนหลับ โดยเน้นว่านิสัยเล็ก ๆ ในแต่ละวันส่งผลต่อสุขภาพในระยะยาว</p>
+          <h3 class="sub">ประเด็นสำคัญ</h3>
+          <ul class="keys" id="keys">
+            <li><span class="mk mk-y">อาหารหมู่ที่ 1 (โปรตีน) ช่วยซ่อมแซมส่วนที่สึกหรอของร่างกาย</span></li>
+            <li><span class="mk mk-y">หัวใจมี 4 ห้อง ห้องล่างซ้ายสูบเลือดไปเลี้ยงร่างกาย</span></li>
+            <li><span class="mk mk-y">วัยรุ่นควรออกกำลังกายวันละอย่างน้อย 60 นาที</span></li>
+            <li><span class="mk mk-y">วัยรุ่นควรนอนหลับวันละ 8–10 ชั่วโมง</span></li>
+          </ul>
+          <h3 class="sub">หัวข้อ 4 เรื่อง</h3>
+          <div class="topics">
+            <details class="topic" open><summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 6 6 6-6 6"/></svg>อาหารหลัก 5 หมู่<span class="pg">หน้า 1–6</span></summary>
+              <p>อาหารแต่ละหมู่ให้สารอาหารต่างกัน ควรกินให้ครบทุกหมู่ในแต่ละวัน หมู่ที่ 1 ได้แก่ เนื้อสัตว์ ไข่ นม และถั่ว ช่วยสร้างและซ่อมแซมร่างกาย</p></details>
+            <details class="topic"><summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 6 6 6-6 6"/></svg>หัวใจและการไหลเวียนเลือด<span class="pg">หน้า 7–10</span></summary>
+              <p>หัวใจมี 4 ห้อง เลือดดำเข้าห้องบนขวา ส่งไปฟอกที่ปอด แล้วกลับเข้าห้องบนซ้ายก่อนถูกสูบออกจากห้องล่างซ้าย</p></details>
+            <details class="topic"><summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 6 6 6-6 6"/></svg>การออกกำลังกายที่เหมาะกับวัย<span class="pg">หน้า 11–14</span></summary>
+              <p>ควรอบอุ่นร่างกายก่อนเริ่ม และจิบน้ำทุก 15–20 นาทีระหว่างออกกำลังกาย</p></details>
+            <details class="topic"><summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 6 6 6-6 6"/></svg>การนอนหลับพักผ่อน<span class="pg">หน้า 15–20</span></summary>
+              <p>การนอนไม่พอทำให้สมาธิลดลง ควรงดหน้าจอก่อนนอนอย่างน้อย 30 นาที</p></details>
+          </div>
+          <h3 class="sub">ตัวเลขสำคัญ</h3>
+          <table class="nums">
+            <tr><td>ชีพจรขณะพักที่ปกติ</td><td>60–100 <small>ครั้ง/นาที</small></td></tr>
+            <tr><td>น้ำดื่มต่อวัน</td><td>8 <small>แก้ว</small></td></tr>
+            <tr><td>ออกกำลังกายต่อวัน</td><td>60 <small>นาที</small></td></tr>
+            <tr><td>เวลานอนของวัยรุ่น</td><td>8–10 <small>ชั่วโมง</small></td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ขวา: เครื่องมือ -->
+      <section aria-label="เครื่องมือ">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected="true" data-t="quiz"><span class="mk mk-p on">ข้อสอบ</span><span class="count">4 ข้อ</span></button>
+          <button class="tab" role="tab" aria-selected="false" data-t="qa"><span class="mk mk-c">ถาม-ตอบ</span></button>
+          <button class="tab" role="tab" aria-selected="false" data-t="note"><span class="mk mk-g">โน้ต</span></button>
+        </div>
+
+        <!-- ข้อสอบ -->
+        <div class="panel show" id="p-quiz">
+          <div class="qbar">
+            <button class="btn">+ ปรนัย <span class="cap">3/15</span></button>
+            <button class="btn">+ ถูก/ผิด <span class="cap">1/15</span></button>
+          </div>
+          <div class="history"><b>ส่งแล้ว 1 ครั้ง</b><span>ครั้งที่ 1 ได้ 2 จาก 3 ข้อ (8 ธ.ค. 10:15)</span></div>
+
+          <div class="q">
+            <div class="qhead"><span class="qn">1</span><span class="qt">ข้อใดเป็นแหล่งโปรตีนที่ดีที่สุด</span><button class="save"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3h12v18l-6-4-6 4z"/></svg>เก็บลงคลัง</button></div>
+            <div class="qmeta"><span class="chip">จากหน้า 1–6</span><span class="chip">ปานกลาง</span></div>
+            <div class="choices">
+              <button class="ch" disabled><span class="lt">ก</span><span class="txt">ข้าวสวย</span></button>
+              <button class="ch picked right" disabled><span class="lt">ข<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="19" ry="17"/></svg></span><span class="txt">ไข่ต้ม</span><span class="res ok"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>ถูก</span></button>
+              <button class="ch" disabled><span class="lt">ค</span><span class="txt">ผักกาดขาว</span></button>
+              <button class="ch" disabled><span class="lt">ง</span><span class="txt">น้ำมันพืช</span></button>
+            </div>
+            <div class="explain"><b>เฉลย ข</b> ไข่มีโปรตีนสูงและย่อยง่าย (หน้า 3)</div>
+          </div>
+
+          <div class="q">
+            <div class="qhead"><span class="qn">2</span><span class="qt">ห้องใดของหัวใจทำหน้าที่สูบเลือดไปเลี้ยงร่างกาย</span><button class="save"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3h12v18l-6-4-6 4z"/></svg>เก็บลงคลัง</button></div>
+            <div class="qmeta"><span class="chip">จากหน้า 7–10</span><span class="chip">ปานกลาง</span></div>
+            <div class="choices">
+              <button class="ch" disabled><span class="lt">ก</span><span class="txt">ห้องบนขวา</span></button>
+              <button class="ch" disabled><span class="lt">ข</span><span class="txt">ห้องบนซ้าย</span></button>
+              <button class="ch picked wrong" disabled><span class="lt">ค<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="19" ry="17"/></svg></span><span class="txt">ห้องล่างขวา</span><span class="res no"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>ผิด</span></button>
+              <button class="ch right" disabled><span class="lt">ง</span><span class="txt">ห้องล่างซ้าย</span><span class="res ok"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>เฉลย</span></button>
+            </div>
+            <div class="explain"><b>เฉลย ง</b> ห้องล่างซ้ายมีผนังหนาที่สุด สูบเลือดแดงออกทางหลอดเลือดแดงใหญ่ (หน้า 8)</div>
+          </div>
+
+          <div class="q">
+            <div class="qhead"><span class="qn">3</span><span class="qt">วัยรุ่นนอนหลับวันละ 5–6 ชั่วโมงก็เพียงพอ</span><button class="save"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3h12v18l-6-4-6 4z"/></svg>เก็บลงคลัง</button></div>
+            <div class="qmeta"><span class="chip">ถูก/ผิด</span><span class="chip">จากหน้า 15–20</span></div>
+            <div class="tfrow">
+              <button class="ch" disabled><span class="lt">ถูก</span></button>
+              <button class="ch picked right" disabled><span class="lt">ผิด<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="21" ry="17"/></svg></span><span class="res ok"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>ตอบถูก</span></button>
+            </div>
+            <div class="explain"><b>เฉลย ผิด</b> วัยรุ่นควรนอนวันละ 8–10 ชั่วโมง (หน้า 16)</div>
+          </div>
+
+          <div class="q" id="q4">
+            <div class="qhead"><span class="qn">4</span><span class="qt">นักเรียนคนหนึ่งวัดชีพจรขณะนั่งพักได้ 72 ครั้งต่อนาที ข้อใดถูกต้อง</span><button class="save"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3h12v18l-6-4-6 4z"/></svg>เก็บลงคลัง</button></div>
+            <div class="qmeta"><span class="chip">ประยุกต์</span><span class="chip">จากหน้า 7–10</span><span class="chip">ยังไม่ได้ส่ง</span></div>
+            <div class="choices" id="q4c">
+              <button class="ch" data-a="ก"><span class="lt">ก<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="19" ry="17"/></svg></span><span class="txt">ต่ำกว่าเกณฑ์ปกติ</span></button>
+              <button class="ch" data-a="ข"><span class="lt">ข<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="19" ry="17"/></svg></span><span class="txt">อยู่ในเกณฑ์ปกติ</span></button>
+              <button class="ch" data-a="ค"><span class="lt">ค<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="19" ry="17"/></svg></span><span class="txt">สูงกว่าเกณฑ์ปกติ</span></button>
+              <button class="ch" data-a="ง"><span class="lt">ง<svg viewBox="0 0 46 46"><ellipse cx="23" cy="23" rx="19" ry="17"/></svg></span><span class="txt">ต้องพบแพทย์ทันที</span></button>
+            </div>
+            <details class="base"><summary>ดูข้อต้นฉบับก่อนแปลง</summary><div>ชีพจรขณะพักของคนปกติอยู่ในช่วงใด (เฉลย: 60–100 ครั้งต่อนาที)</div></details>
+          </div>
+
+          <div class="submitbar">
+            <span id="answered">ตอบแล้ว 0 จาก 1 ข้อที่ยังไม่ส่ง</span>
+            <button class="btn btn-pen" id="submit" disabled onclick="grade()">ตรวจคะแนน</button>
+          </div>
+          <div class="score" id="score"><span class="n">3/4</span><div><b style="font-family:var(--head)">ส่งครั้งที่ 2</b><br>ถูก 3 ข้อ ผิด 1 ข้อ ข้อที่ส่งแล้วแก้คำตอบไม่ได้</div></div>
+        </div>
+
+        <!-- ถาม-ตอบ -->
+        <div class="panel" id="p-qa">
+          <div class="chat" id="chat">
+            <div class="ask">ควรดื่มน้ำวันละกี่แก้ว</div>
+            <div class="ans"><div class="who2">EduGen</div><p>ควรดื่มน้ำสะอาดวันละประมาณ 8 แก้ว หรือราว 2 ลิตร และดื่มเพิ่มเมื่อออกกำลังกายหรืออากาศร้อน</p><span class="src mk mk-c on">ที่มา หน้า 4</span></div>
+            <div class="ask">แล้วถ้าออกกำลังกาย ต้องดื่มเพิ่มเท่าไร</div>
+            <div class="ans"><div class="who2">EduGen</div><p>เอกสารแนะนำให้จิบน้ำทุก 15–20 นาทีระหว่างออกกำลังกาย แต่ไม่ได้บอกปริมาณเป็นแก้ว</p><span class="src mk mk-c on">ที่มา หน้า 12</span></div>
+            <div class="ask">กาแฟช่วยให้นอนหลับดีขึ้นไหม</div>
+            <div class="ans"><div class="who2">EduGen</div><span class="notfound"><svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg>ไม่พบในเอกสาร</span><p>เอกสารนี้ไม่ได้พูดถึงกาแฟกับการนอน</p></div>
+          </div>
+          <div class="askbox"><input aria-label="พิมพ์คำถาม" id="askIn" placeholder="ถามเกี่ยวกับเอกสารนี้"><button class="btn btn-pen" onclick="ask()">ถาม</button></div>
+          <p class="hint">EduGen จำคำถามก่อนหน้าได้ 5 ข้อ ถามต่อเนื่องได้เลย</p>
+        </div>
+
+        <!-- โน้ต -->
+        <div class="panel note" id="p-note">
+          <textarea aria-label="โน้ต">ทบทวนเรื่องห้องหัวใจอีกรอบ จำห้องล่างซ้ายผิดทุกที</textarea>
+          <p class="hint">บันทึกแล้ว 14:32 (บันทึกอัตโนมัติ)</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ลิ้นชักเอกสารของฉัน -->
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-label="เอกสารของฉัน">
+  <header><h2>เอกสารของฉัน</h2><button class="btn" style="min-height:40px;padding:4px 12px" onclick="closeDrawer()">ปิด</button></header>
+  <div class="dlist">
+    <div class="ditem cur"><div class="dn">สุขศึกษา ม.2 บทที่ 3.pdf</div><div class="dm"><span>PDF 20 หน้า</span><span>สรุปแล้ว</span><span>ข้อสอบ 2/3</span></div><div class="dact"><button>เปลี่ยนชื่อ</button><button>ลบ</button></div></div>
+    <div class="ditem"><div class="dn">ชีววิทยา เซลล์และการแบ่งเซลล์.pdf</div><div class="dm"><span>PDF 34 หน้า</span><span>สรุปแล้ว</span></div><div class="dact"><button>เปลี่ยนชื่อ</button><button>ลบ</button></div></div>
+    <div class="ditem"><div class="dn">ลำดับเลขคณิต.pdf</div><div class="dm"><span>PDF 12 หน้า</span><span>ข้อสอบ 11/15</span></div><div class="dact"><button>เปลี่ยนชื่อ</button><button>ลบ</button></div></div>
+    <div class="ditem"><div class="dn">ประวัติศาสตร์ สมัยสุโขทัย</div><div class="dm"><span>ข้อความที่พิมพ์</span><span>ยังไม่ได้ใช้</span></div><div class="dact"><button>เปลี่ยนชื่อ</button><button>ลบ</button></div></div>
+    <button class="btn more">ดูเพิ่มอีก 30 รายการ</button>
+  </div>
+</aside>
+
+<!-- หน้ารออัปโหลด -->
+<div class="wait" id="wait" role="dialog" aria-modal="true" aria-labelledby="waith">
+  <div class="box">
+    <h2 id="waith">กำลังเตรียมเอกสาร</h2>
+    <p class="file">สุขศึกษา ม.2 บทที่ 3.pdf</p>
+    <ol class="steps" id="steps">
+      <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>อ่านข้อความ</b><small>20 หน้า</small></span></li>
+      <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>อ่านรูปในไฟล์</b><small>3 หน้ามีรูปใหญ่</small></span></li>
+      <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>แบ่งเนื้อหาเป็นเรื่อง</b><small>ให้ AI หาว่าแต่ละเรื่องอยู่หน้าไหน</small></span></li>
+      <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span><b>บันทึกเอกสาร</b><small>เก็บเนื้อหาและก้อนลงฐานข้อมูล</small></span></li>
+    </ol>
+  </div>
+</div>
+
+<div class="demo" role="note">
+  <b>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</b>
+  <button onclick="go('home')">หน้าแรก</button><button onclick="go('doc')">หน้าเอกสาร</button><button onclick="showWait()">หน้ารออัปโหลด</button><br>
+  สรุป: <button onclick="sumState('none')">ยังไม่สรุป</button><button onclick="runSummary()">กำลังทำ</button><button onclick="sumState('err')">พัง</button><button onclick="sumState('done',true)">เสร็จ</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function go(v){$$('.view').forEach(x=>x.classList.toggle('show',x.id==='v-'+v));window.scrollTo(0,0);if(v==='home')swipeHero();if(v==='doc')swipeKeys();}
+function swipeHero(){const h=$('#heroMk');h.classList.remove('on');void h.offsetWidth;setTimeout(()=>h.classList.add('on'),150);}
+function swipeKeys(){const k=$$('#keys .mk');k.forEach(e=>e.classList.remove('on'));k.forEach((e,i)=>setTimeout(()=>e.classList.add('on'),250+i*260));}
+setTimeout(()=>$('#logoMk').classList.add('on'),100);swipeHero();
+
+/* หน้ารออัปโหลด: ทีละขั้น */
+function showWait(){const w=$('#wait'),li=$$('#steps li');w.classList.add('show');li.forEach(l=>l.className='');
+  let i=0;const tick=()=>{li.forEach((l,j)=>l.className=j<i?'done':j===i?'now':'');if(i<li.length){i++;setTimeout(tick,i===3?1800:900)}else setTimeout(()=>{w.classList.remove('show');go('doc');sumState('none')},600)};tick();}
+
+/* สถานะงานสรุป */
+let timer;
+function sumState(s,anim){['none','run','err','done'].forEach(k=>$('#sum-'+k).hidden=k!==s);clearInterval(timer);if(s==='done'&&anim)swipeKeys();}
+function runSummary(){go('doc');sumState('run');let t=0;$('#sec').textContent=0;timer=setInterval(()=>{t++;$('#sec').textContent=t;if(t>=5){sumState('done',true)}},1000);}
+
+/* แท็บ */
+$$('.tab').forEach(b=>b.onclick=()=>{$$('.tab').forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);x.querySelector('.mk').classList.toggle('on',on)});
+  $$('.panel').forEach(p=>p.classList.toggle('show',p.id==='p-'+b.dataset.t));});
+
+/* เลือกคำตอบข้อ 4: ปากกาวงตัวอักษร */
+let pick=null;
+$$('#q4c .ch').forEach(b=>b.onclick=()=>{if(b.disabled)return;$$('#q4c .ch').forEach(x=>x.classList.toggle('picked',x===b));pick=b.dataset.a;
+  $('#answered').textContent='ตอบแล้ว 1 จาก 1 ข้อที่ยังไม่ส่ง';$('#submit').disabled=false;});
+function grade(){const ok=pick==='ข';$$('#q4c .ch').forEach(b=>{b.disabled=true;const a=b.dataset.a;
+  if(a==='ข'){b.classList.add('right');b.insertAdjacentHTML('beforeend',`<span class="res ok"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>${a===pick?'ถูก':'เฉลย'}</span>`)}
+  else if(a===pick){b.classList.add('wrong');b.insertAdjacentHTML('beforeend','<span class="res no"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>ผิด</span>')}});
+  $('#q4').insertAdjacentHTML('beforeend','<div class="explain"><b>เฉลย ข</b> ชีพจรขณะพักของคนปกติอยู่ระหว่าง 60–100 ครั้งต่อนาที (หน้า 9)</div>');
+  $('#q4 .chip:last-child').textContent='ส่งแล้ว';$('#submit').disabled=true;$('#answered').textContent='ส่งครบทุกข้อแล้ว';
+  const s=$('#score');s.querySelector('.n').textContent=(ok?3:2)+'/4';s.querySelector('div').innerHTML=`<b style="font-family:var(--head)">ส่งครั้งที่ 2</b><br>ถูก ${ok?3:2} ข้อ ผิด ${ok?1:2} ข้อ ข้อที่ส่งแล้วแก้คำตอบไม่ได้`;s.classList.add('show');
+  $('.history').insertAdjacentHTML('beforeend',`<span>ครั้งที่ 2 ได้ ${ok?3:2} จาก 4 ข้อ (ตอนนี้)</span>`);}
+
+/* ถาม-ตอบ: สถานะรอ */
+function ask(){const v=$('#askIn').value.trim()||'การนอนไม่พอส่งผลต่อการเรียนยังไง';$('#askIn').value='';const c=$('#chat');
+  c.insertAdjacentHTML('beforeend',`<div class="ask">${v}</div><div class="ans" id="th"><div class="thinking"><i></i><i></i><i></i>กำลังหาคำตอบในเอกสาร คำถามหลายประเด็นอาจใช้เวลานานขึ้น</div></div>`);
+  setTimeout(()=>{$('#th').outerHTML='<div class="ans"><div class="who2">EduGen</div><p>นอนไม่พอทำให้สมาธิและความจำลดลง เรียนรู้ได้ช้าลง และอารมณ์แปรปรวนง่าย</p><span class="src mk mk-c">ที่มา หน้า 17–18</span></div>';setTimeout(()=>$$('#chat .src').at(-1).classList.add('on'),50)},2600);}
+
+/* เอกสารของฉัน */
+function openDrawer(){$('#drawer').classList.add('show');$('#scrim').classList.add('show')}
+function closeDrawer(){$('#drawer').classList.remove('show');$('#scrim').classList.remove('show')}
+</script>
+</body>
+</html>

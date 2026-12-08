@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทบทวนสุขศึกษา ม.2 | คลังข้อสอบ | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.setpg{max-width:860px}
+.shead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.shead h1{margin-top:4px}
+.shead .acts{display:flex;gap:10px;flex-wrap:wrap}
+.qlist{border-top:2px solid var(--soft)}
+.bq{display:grid;gap:10px;padding:20px 4px;border-bottom:2px solid var(--soft)}
+.bqh{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start}
+.bqh .num{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--head);font-weight:500}
+.bqh b{font-family:var(--head);font-weight:500;font-size:1.12rem}
+.bqh .tools2{display:flex;gap:8px}
+.opts{list-style:none;margin:0;padding:0 0 0 52px;display:grid;gap:6px}
+.opts li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;border:2px solid transparent}
+.opts .lt{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--head);font-weight:500;font-size:.9rem}
+.opts li.right{background:var(--good-tint);border-color:var(--good)}
+.opts li.right .lt{background:var(--mint);border-color:var(--ink)}
+.opts .key{display:inline-flex;align-items:center;gap:4px;font-family:var(--head);font-weight:600;color:var(--good)}
+.opts .key .i{width:20px;height:20px;stroke-width:3}
+.bq .meta2{padding-left:52px;display:grid;gap:8px}
+.ex{padding:10px 14px;border-radius:12px;background:var(--wash)}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:.89rem;font-weight:500}
+.src .i{width:18px;height:18px}
+/* ฟอร์มเพิ่ม/แก้ข้อ */
+.qform{display:grid;gap:16px;padding:24px;border-radius:22px;border:2.5px solid var(--blue);box-shadow:0 6px 0 var(--blue);background:#fff}
+.qform h2{font-size:1.35rem}
+.qform label.f{display:grid;gap:6px;font-family:var(--head);font-weight:500}
+.qform textarea,.qform input[type=text]{border:2px solid var(--line);border-radius:12px;padding:10px 14px;font-family:var(--body);font-size:1.02rem;font-weight:400;width:100%}
+.chrow{display:grid;grid-template-columns:auto 30px 1fr auto;gap:10px;align-items:center}
+.chrow input[type=radio]{width:22px;height:22px;accent-color:var(--good)}
+.chrow .lt{font-family:var(--head);font-weight:500;text-align:center}
+.kinds{display:flex;gap:10px}
+.kinds button[aria-pressed="true"]{--f:var(--blue-tint);--e:var(--blue)}
+.err-line{display:flex;align-items:center;gap:8px;color:var(--bad);font-weight:600}
+@media (max-width:900px){ .opts,.bq .meta2{padding-left:0} }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="docs.html">เอกสารของฉัน</a>
+    <a href="bank.html" aria-current="page">คลังข้อสอบ</a>
+  </nav>
+  <div class="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<main class="page"><div class="wrap setpg">
+  <div>
+    <a class="back" href="bank.html"><i data-i="back"></i>คลังข้อสอบ</a>
+    <div class="shead">
+      <div><h1>ทบทวนสุขศึกษา ม.2</h1><p class="muted"><span id="count">4</span> ข้อ</p></div>
+      <div class="acts">
+        <button class="btn btn-blue" onclick="openAdd()"><i data-i="plus"></i>เพิ่มข้อเอง</button>
+        <a class="btn" href="bank.html"><i data-i="file"></i>ส่งออก PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ฟอร์มเพิ่มข้อเอง -->
+  <form class="qform" id="addForm" hidden onsubmit="event.preventDefault();saveNew()">
+    <h2 id="formH">เพิ่มข้อสอบเองลงชุดนี้</h2>
+    <div class="kinds" role="group" aria-label="ชนิดข้อสอบ">
+      <button type="button" class="btn btn-sm" aria-pressed="true" data-k="mc" onclick="kind('mc')">ปรนัย</button>
+      <button type="button" class="btn btn-sm" aria-pressed="false" data-k="tf" onclick="kind('tf')">ถูก/ผิด</button>
+    </div>
+    <label class="f">โจทย์<textarea id="qText" rows="2" placeholder="พิมพ์โจทย์"></textarea></label>
+    <div class="f" style="display:grid;gap:8px">
+      <span style="font-family:var(--head);font-weight:500">ตัวเลือก <span class="muted small">กดวงกลมหน้าข้อที่ถูก</span></span>
+      <div id="chs" style="display:grid;gap:8px"></div>
+      <button type="button" class="btn btn-sm" id="addCh" style="justify-self:start" onclick="addChoice()"><i data-i="plus"></i>เพิ่มตัวเลือก (สูงสุด 6)</button>
+    </div>
+    <label class="f">คำอธิบายเฉลย <span class="muted small" style="font-family:var(--body)">ไม่ใส่ก็ได้</span><textarea rows="2" placeholder="ทำไมข้อนี้ถึงถูก"></textarea></label>
+    <p class="err-line" id="formErr" hidden><i data-i="alert"></i><span>กรอกโจทย์และตัวเลือกให้ครบ แล้วเลือกข้อที่ถูก</span></p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn btn-blue" type="submit">บันทึกข้อนี้</button><button class="btn" type="button" onclick="$('#addForm').hidden=true">ยกเลิก</button></div>
+  </form>
+
+  <div class="qlist" id="qlist" data-g="set" data-s="ok">
+    <div class="bq">
+      <div class="bqh"><span class="num">1</span><b>ข้อใดเป็นแหล่งโปรตีนที่ดีที่สุด</b><span class="tools2"><button class="btn btn-sm" onclick="toast('เปิดฟอร์มแก้ข้อนี้ในที่เดิม (ฟอร์มเดียวกับเพิ่มข้อเอง)')"><i data-i="pen"></i>แก้ไข</button><button class="btn btn-sm" onclick="askDel(this)"><i data-i="trash"></i>ลบข้อ</button></span></div>
+      <ul class="opts"><li><span class="lt">ก</span>ข้าวสวย</li><li class="right"><span class="lt">ข</span>ไข่ต้ม<span class="key"><i data-i="check"></i>เฉลย</span></li><li><span class="lt">ค</span>ผักกาดขาว</li><li><span class="lt">ง</span>น้ำมันพืช</li></ul>
+      <div class="meta2"><p class="ex"><b>คำอธิบาย</b> ไข่มีโปรตีนสูงและย่อยง่าย</p><span class="src"><i data-i="file"></i>จาก สุขศึกษา ม.2 บทที่ 3</span></div>
+    </div>
+    <div class="bq">
+      <div class="bqh"><span class="num">2</span><b>วัยรุ่นนอนหลับวันละ 5–6 ชั่วโมงก็เพียงพอ</b><span class="tools2"><button class="btn btn-sm" onclick="toast('เปิดฟอร์มแก้ข้อนี้ในที่เดิม (ฟอร์มเดียวกับเพิ่มข้อเอง)')"><i data-i="pen"></i>แก้ไข</button><button class="btn btn-sm" onclick="askDel(this)"><i data-i="trash"></i>ลบข้อ</button></span></div>
+      <ul class="opts"><li><span class="lt">จ</span>จริง</li><li class="right"><span class="lt">ท</span>เท็จ<span class="key"><i data-i="check"></i>เฉลย</span></li></ul>
+      <div class="meta2"><p class="ex"><b>คำอธิบาย</b> วัยรุ่นควรนอนวันละ 8–10 ชั่วโมง</p><span class="src"><i data-i="file"></i>จาก สุขศึกษา ม.2 บทที่ 3</span></div>
+    </div>
+    <div class="bq">
+      <div class="bqh"><span class="num">3</span><b>การล้างมือให้สะอาดควรถูสบู่อย่างน้อยกี่วินาที</b><span class="tools2"><button class="btn btn-sm" onclick="toast('เปิดฟอร์มแก้ข้อนี้ในที่เดิม (ฟอร์มเดียวกับเพิ่มข้อเอง)')"><i data-i="pen"></i>แก้ไข</button><button class="btn btn-sm" onclick="askDel(this)"><i data-i="trash"></i>ลบข้อ</button></span></div>
+      <ul class="opts"><li><span class="lt">ก</span>5 วินาที</li><li><span class="lt">ข</span>10 วินาที</li><li class="right"><span class="lt">ค</span>20 วินาที<span class="key"><i data-i="check"></i>เฉลย</span></li><li><span class="lt">ง</span>60 วินาที</li></ul>
+      <div class="meta2"><p class="ex"><b>คำอธิบาย</b> ถูสบู่ให้ทั่วอย่างน้อย 20 วินาทีจึงกำจัดเชื้อโรคได้ดี</p><span class="src"><i data-i="file"></i>จาก สุขศึกษา ม.2 บทที่ 2 (ลบเอกสารแล้ว)</span></div>
+    </div>
+    <div class="bq">
+      <div class="bqh"><span class="num">4</span><b>ข้อใดไม่ใช่อาหารหมู่ที่ 5 (ไขมัน)</b><span class="tools2"><button class="btn btn-sm" onclick="toast('เปิดฟอร์มแก้ข้อนี้ในที่เดิม (ฟอร์มเดียวกับเพิ่มข้อเอง)')"><i data-i="pen"></i>แก้ไข</button><button class="btn btn-sm" onclick="askDel(this)"><i data-i="trash"></i>ลบข้อ</button></span></div>
+      <ul class="opts"><li><span class="lt">ก</span>น้ำมันหมู</li><li><span class="lt">ข</span>เนย</li><li><span class="lt">ค</span>กะทิ</li><li class="right"><span class="lt">ง</span>ปลาทู<span class="key"><i data-i="check"></i>เฉลย</span></li></ul>
+      <div class="meta2"><span class="src"><i data-i="pen"></i>เพิ่มเอง</span></div>
+    </div>
+  </div>
+
+  <div class="state state-empty" data-g="set" data-s="empty" style="--tint:var(--wash);--cd:var(--line)" hidden>
+    <h2>ชุดนี้ยังไม่มีข้อสอบ</h2>
+    <p>กด "เก็บลงคลัง" ใต้ข้อสอบในหน้าข้อสอบของเอกสาร หรือกด "เพิ่มข้อเอง" ด้านบน</p>
+  </div>
+</div></main>
+
+<div class="scrim" id="delDlg" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delH">
+    <span class="tag" style="color:var(--bad)"><i data-i="trash"></i>ลบข้อสอบ</span>
+    <h2 id="delH">ลบข้อนี้ออกจากชุดใช่ไหม</h2>
+    <p id="delQ" class="muted"></p>
+    <p>ลบแล้วกู้คืนไม่ได้ ข้อสอบในหน้าเอกสารต้นทางยังอยู่</p>
+    <div class="acts"><button class="btn" onclick="$('#delDlg').hidden=true">ยกเลิก</button><button class="btn btn-bad" onclick="doDel()">ลบข้อนี้</button></div>
+  </div>
+</div>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">ชุด: <button onclick="setState('set','ok')">มีข้อสอบ</button><button onclick="setState('set','empty')">ว่าง</button><button onclick="openAdd();saveNew()">ฟอร์มกรอกไม่ครบ</button></div>
+  <div class="row">ภาพตัวอย่างย่อเหลือ 4 ข้อ</div>
+</details>
+
+<script>
+const L = ['ก','ข','ค','ง','จ','ฉ'];
+let curQ = null;
+function chRow(i, val=''){ return `<div class="chrow"><input type="radio" name="right" aria-label="ข้อ ${L[i]} ถูก"><span class="lt">${L[i]}</span><input type="text" value="${val}" placeholder="ตัวเลือก ${L[i]}"><button type="button" class="btn btn-sm" aria-label="ลบตัวเลือก ${L[i]}" onclick="delChoice(this)">${icon('x')}</button></div>`; }
+function relabel(){ $$('#chs .chrow').forEach((r,i)=>{ r.querySelector('.lt').textContent = L[i]; }); $('#addCh').disabled = $$('#chs .chrow').length >= 6; $$('#chs .chrow .btn').forEach(b => b.disabled = $$('#chs .chrow').length <= 2); }
+function addChoice(){ const n = $$('#chs .chrow').length; if (n >= 6) return; $('#chs').insertAdjacentHTML('beforeend', chRow(n)); relabel(); }
+function delChoice(b){ b.closest('.chrow').remove(); relabel(); }
+function kind(k){ $$('.kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k===k));
+  $('#chs').innerHTML = k==='tf' ? chRow(0,'จริง') + chRow(1,'เท็จ') : [0,1,2,3].map(i=>chRow(i)).join('');
+  $('#addCh').hidden = k==='tf'; if (k==='tf') $$('#chs .chrow .btn').forEach(b=>b.hidden=true); else relabel(); }
+function openAdd(){ $('#addForm').hidden = false; $('#formErr').hidden = true; kind('mc'); $('#qText').value=''; $('#addForm').scrollIntoView({block:'start'}); $('#qText').focus(); }
+function saveNew(){
+  const q = $('#qText').value.trim(), filled = $$('#chs input[type=text]').every(x=>x.value.trim()), right = $('#chs input[type=radio]:checked');
+  if (!q || !filled || !right) { $('#formErr').hidden = false; return; }
+  $('#addForm').hidden = true; const n = $$('#qlist .bq').length + 1; $('#count').textContent = n; toast('บันทึกข้อใหม่ลงชุดแล้ว');
+  $('#qlist').insertAdjacentHTML('beforeend', `<div class="bq"><div class="bqh"><span class="num">${n}</span><b>${q}</b><span class="tools2"><button class="btn btn-sm">${icon('pen')}แก้ไข</button><button class="btn btn-sm" onclick="askDel(this)">${icon('trash')}ลบข้อ</button></span></div><div class="meta2"><span class="src">${icon('pen')}เพิ่มเอง</span></div></div>`);
+}
+function askDel(b){ curQ = b.closest('.bq'); $('#delQ').textContent = curQ.querySelector('.bqh b').textContent; $('#delDlg').hidden = false; }
+function doDel(){ $('#delDlg').hidden = true; curQ.remove(); $$('#qlist .bq .num').forEach((x,i)=>x.textContent=i+1); $('#count').textContent = $$('#qlist .bq').length; toast('ลบข้อแล้ว'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#delDlg').hidden = true; });
+</script>
+</body>
+</html>

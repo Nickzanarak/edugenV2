@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หน้าแรก | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.hero{display:grid;grid-template-columns:1fr 300px;gap:40px;align-items:center;padding-top:56px;max-width:1080px}
+.hero h1{font-size:2.9rem;line-height:1.25;max-width:15ch}
+.hero .lead{margin-top:18px;font-size:1.15rem;max-width:44ch;color:var(--ink2)}
+/* สติกเกอร์ 4 เครื่องมือ: เด้งเข้ามาทีละอันตอนเปิดหน้า */
+.stickers{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stk{border:2.5px solid var(--cd);background:var(--c);border-radius:22px;box-shadow:0 6px 0 var(--cd);padding:16px;display:grid;gap:8px;justify-items:start;
+  font-family:var(--head);font-weight:500;font-size:1.1rem;transform:rotate(var(--r));opacity:0;animation:stick .5s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:var(--d)}
+.stk .ic{width:44px;height:44px;border-radius:14px;background:#fff;border:2px solid var(--cd);display:grid;place-items:center}
+@keyframes stick{from{opacity:0;transform:rotate(var(--r)) scale(.6) translateY(20px)}to{opacity:1;transform:rotate(var(--r))}}
+
+.maker{max-width:1080px;margin:44px auto 0;padding:0 28px}
+.seg{display:inline-flex;gap:10px;margin-bottom:16px}
+.seg button{--f:#fff;--e:var(--line)}
+.seg button[aria-selected="true"]{--f:var(--blue-tint);--e:var(--blue)}
+.drop{border:3px dashed var(--line);border-radius:26px;padding:34px 36px;display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;transition:background-color .2s,border-color .2s}
+.drop.over{background:var(--blue-tint);border-color:var(--blue)}
+.drop b{font-family:var(--head);font-weight:500;font-size:1.35rem;display:block}
+.drop .big-ic{--c:var(--blue-tint);--cd:var(--blue)}
+.typer{display:grid;gap:12px;border:3px solid var(--line);border-radius:26px;padding:26px}
+.typer textarea{width:100%;border:2px solid var(--line);border-radius:16px;padding:14px 16px;font-size:1.05rem;line-height:1.7;resize:vertical}
+.typer .row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+
+.recent{max-width:1080px;margin-top:56px}
+.rhead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:8px}
+.rhead a{font-weight:500;text-underline-offset:4px}
+.rlist{list-style:none;margin:0;padding:0}
+.rlist a{display:grid;grid-template-columns:56px 1fr auto;gap:16px;align-items:center;padding:14px 8px;border-bottom:2px solid var(--soft);text-decoration:none;border-radius:12px}
+.rlist a:hover{background:var(--wash)}
+.ficon{width:52px;height:56px;border:2px solid var(--line);border-radius:10px 18px 10px 10px;display:grid;place-items:center;font-family:var(--head);font-weight:600;font-size:.8rem;background:#fff}
+.rlist b{font-family:var(--head);font-weight:500;font-size:1.1rem;display:block}
+.rlist small{color:var(--ink2);font-size:.89rem}
+.rlist .chips{display:flex;gap:8px}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;padding-top:36px}
+  .hero h1{font-size:2.3rem}
+  .stickers{grid-template-columns:repeat(4,1fr);gap:10px}
+  .stk{padding:10px;font-size:.95rem}
+  .stk .ic{width:36px;height:36px}
+  .drop{grid-template-columns:1fr;justify-items:start;padding:26px}
+  .rlist .chips{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" id="nav" aria-label="เมนูหลัก">
+    <a href="docs.html">เอกสารของฉัน</a>
+    <a href="bank.html">คลังข้อสอบ</a>
+  </nav>
+  <a class="btn btn-sm btn-blue" id="loginBtn" href="login.html" style="margin-left:auto" hidden>เข้าสู่ระบบ</a>
+  <div class="me" id="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<main>
+  <section class="hero wrap">
+    <div>
+      <h1>อัปโหลดชีท แล้วได้ทั้ง<span class="mk" id="m1">สรุป</span>และ<span class="mk mk-pink" id="m2">ข้อสอบ</span></h1>
+      <p class="lead">ใช้ไฟล์ PDF หรือพิมพ์เนื้อหาเองก็ได้ EduGen แบ่งเนื้อหาเป็นเรื่อง สรุปพร้อมเลขหน้า ออกข้อสอบ และตอบคำถามจากเอกสารของคุณ</p>
+    </div>
+    <div class="stickers" aria-hidden="true">
+      <div class="stk t-sum"  style="--r:-4deg;--d:.5s"><span class="ic"><i data-i="sum"></i></span>สรุป</div>
+      <div class="stk t-quiz" style="--r:3deg;--d:.62s"><span class="ic"><i data-i="quiz"></i></span>ข้อสอบ</div>
+      <div class="stk t-qa"   style="--r:2deg;--d:.74s"><span class="ic"><i data-i="qa"></i></span>ถาม-ตอบ</div>
+      <div class="stk t-note" style="--r:-3deg;--d:.86s"><span class="ic"><i data-i="note"></i></span>โน้ต</div>
+    </div>
+  </section>
+
+  <section class="maker" aria-label="สร้างเอกสารใหม่">
+    <div class="seg" role="tablist" aria-label="วิธีใส่เนื้อหา">
+      <button class="btn btn-sm" role="tab" aria-selected="true" data-m="pdf"><i data-i="file"></i>ไฟล์ PDF</button>
+      <button class="btn btn-sm" role="tab" aria-selected="false" data-m="text"><i data-i="type"></i>พิมพ์เอง</button>
+    </div>
+    <div class="drop" id="drop" data-g="mk" data-s="pdf">
+      <span class="big-ic"><i data-i="upload"></i></span>
+      <div><b>ลากไฟล์ PDF มาวางตรงนี้</b><p class="muted">อ่านทั้งข้อความและรูปในไฟล์</p></div>
+      <a class="btn btn-blue btn-lg need-login" href="uploading.html">เลือกไฟล์ PDF</a>
+    </div>
+    <div class="typer" data-g="mk" data-s="text" hidden>
+      <label for="doctext" class="sr"><b style="font-family:var(--head);font-weight:500;font-size:1.2rem">พิมพ์หรือวางเนื้อหา</b></label>
+      <textarea id="doctext" rows="7" placeholder="เช่น เนื้อหาบทเรียนที่จดมาจากห้องเรียน"></textarea>
+      <div class="row">
+        <p class="muted">นับเป็นเอกสาร 1 ชิ้น สร้างแล้วแก้เนื้อหาไม่ได้</p>
+        <a class="btn btn-blue btn-lg need-login" href="uploading.html?t=text">สร้างเอกสาร</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap recent" id="recent">
+    <div class="rhead"><h2>เอกสารล่าสุด</h2><a href="docs.html">ดูทั้งหมด</a></div>
+    <ul class="rlist">
+      <li><a href="summary.html"><span class="ficon">PDF</span><span><b>สุขศึกษา ม.2 บทที่ 3</b><small>20 หน้า ใช้ล่าสุดวันนี้ 10:15</small></span>
+        <span class="chips"><span class="chip" style="--c:var(--sun)"><span class="dot"></span>สรุปแล้ว</span><span class="chip" style="--c:var(--pink)"><span class="dot"></span>คะแนนล่าสุด 3/4</span></span></a></li>
+      <li><a href="summary.html"><span class="ficon">PDF</span><span><b>ชีววิทยา เซลล์และการแบ่งเซลล์</b><small>34 หน้า ใช้ล่าสุด 7 ธ.ค.</small></span>
+        <span class="chips"><span class="chip" style="--c:var(--sun)"><span class="dot"></span>สรุปแล้ว</span></span></a></li>
+      <li><a href="summary.html"><span class="ficon">ข้อ<br>ความ</span><span><b>ประวัติศาสตร์ สมัยสุโขทัย</b><small>พิมพ์เอง ใช้ล่าสุด 4 ธ.ค.</small></span>
+        <span class="chips"></span></a></li>
+    </ul>
+  </section>
+</main>
+
+<div class="scrim" id="loginDlg" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="lgH">
+    <h2 id="lgH">เข้าสู่ระบบก่อนนะ</h2>
+    <p>การสร้างเอกสารต้องมีบัญชี ระบบจะได้เก็บเอกสาร สรุป ข้อสอบ และโน้ตไว้ให้คุณกลับมาดูได้</p>
+    <div class="acts"><button class="btn" onclick="$('#loginDlg').hidden=true">ไว้ก่อน</button><a class="btn btn-blue" href="login.html">เข้าสู่ระบบ</a></div>
+  </div>
+</div>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">ไปหน้า: <a href="uploading.html">รออัปโหลด</a><a href="docs.html">เอกสารของฉัน</a><a href="summary.html">สรุป</a><a href="quiz.html">ข้อสอบ</a><a href="qa.html">ถาม-ตอบ</a><a href="note.html">โน้ต</a></div>
+  <div class="row">บัญชี: <button onclick="guest(true)">ยังไม่เข้าสู่ระบบ</button><button onclick="guest(false)">เข้าสู่ระบบแล้ว</button><a href="login.html">หน้าเข้าสู่ระบบ</a><a href="bank.html">คลังข้อสอบ</a></div>
+  <div class="row">ลองลากไฟล์: <button onclick="$('#drop').classList.toggle('over')">กรอบตอนลากไฟล์มาวาง</button></div>
+</details>
+
+<script>
+let isGuest = false;
+function guest(on){ isGuest = on; $('#nav').hidden = on; $('#me').hidden = on; $('#loginBtn').hidden = !on; $('#recent').hidden = on; }
+document.addEventListener('click', e => { if (isGuest && e.target.closest('.need-login')) { e.preventDefault(); $('#loginDlg').hidden = false; } });
+document.addEventListener('DOMContentLoaded', () => {
+  if (new URLSearchParams(location.search).get('guest')) guest(true);
+  swipe('#m1, #m2', 350, 450);
+  $$('.seg button').forEach(b => b.onclick = () => {
+    $$('.seg button').forEach(x => x.setAttribute('aria-selected', x === b));
+    setState('mk', b.dataset.m);
+  });
+});
+</script>
+</body>
+</html>

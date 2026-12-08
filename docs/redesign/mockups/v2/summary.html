@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สรุป สุขศึกษา ม.2 บทที่ 3 | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.sum{max-width:800px}
+.overview{font-size:1.15rem;line-height:1.9}
+.keys{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.keys li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.keys .b{width:30px;height:30px;border-radius:10px;background:var(--sun);border:2px solid var(--sun-dk);display:grid;place-items:center;margin-top:2px}
+.keys .b .i{width:18px;height:18px;stroke-width:3}
+.topics{border-top:2px solid var(--soft)}
+.topic{border-bottom:2px solid var(--soft)}
+.topic summary{list-style:none;display:grid;grid-template-columns:40px 1fr auto 28px;gap:14px;align-items:center;padding:14px 6px;cursor:pointer;font-family:var(--head);font-weight:500;font-size:1.12rem;border-radius:12px}
+.topic summary::-webkit-details-marker{display:none}
+.topic summary:hover{background:var(--wash)}
+.topic .n{width:38px;height:38px;border-radius:50%;border:2px solid var(--sun-dk);background:var(--sun-tint);display:grid;place-items:center;font-size:1rem}
+.topic .chev{transition:transform .2s}
+.topic[open] .chev{transform:rotate(180deg)}
+.topic[open] .n{background:var(--sun)}
+.topic .body{padding:0 6px 18px 60px;display:grid;gap:8px}
+.nums{width:100%;border-collapse:collapse}
+.nums td{padding:10px 6px;border-bottom:2px solid var(--soft)}
+.nums td:last-child{text-align:right;font-family:var(--head);font-weight:500;font-size:1.15rem;white-space:nowrap}
+.nums small{font-family:var(--body);font-weight:500;font-size:.85rem;color:var(--ink2)}
+.next{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:24px 28px;border-radius:24px;background:var(--pink-tint);border:2px solid var(--pink-dk)}
+.next b{font-family:var(--head);font-weight:500;font-size:1.25rem;display:block}
+.sum-state{--c:var(--sun);--cd:var(--sun-dk);--tint:var(--sun-tint)}
+.sum-state .bar{--c:var(--sun)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="docs.html" aria-current="page">เอกสารของฉัน</a>
+    <a href="bank.html">คลังข้อสอบ</a>
+  </nav>
+  <div class="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<section class="wrap dochead">
+  <a class="back" href="docs.html"><i data-i="back"></i>เอกสารของฉัน</a>
+  <h1>สุขศึกษา ม.2 บทที่ 3</h1>
+  <div class="meta"><span class="chip">PDF 20 หน้า</span><span class="chip">แบ่งได้ 4 เรื่อง</span><span class="muted small">อัปโหลด 8 ธ.ค. 2569</span></div>
+  <nav class="tools" aria-label="เครื่องมือของเอกสารนี้">
+    <a class="tool t-sum" href="summary.html" aria-current="page"><span class="ic"><i data-i="sum"></i></span><span>สรุป<small id="sumSmall">สรุปแล้ว</small></span></a>
+    <a class="tool t-quiz" href="quiz.html"><span class="ic"><i data-i="quiz"></i></span><span>ข้อสอบ<small>8 ข้อ</small></span></a>
+    <a class="tool t-qa" href="qa.html"><span class="ic"><i data-i="qa"></i></span><span>ถาม-ตอบ<small>3 คำถาม</small></span></a>
+    <a class="tool t-note" href="note.html"><span class="ic"><i data-i="note"></i></span><span>โน้ต<small>มีโน้ต</small></span></a>
+  </nav>
+</section>
+
+<main class="page"><div class="wrap sum">
+
+  <!-- ยังไม่สรุป -->
+  <div class="state state-empty sum-state" data-g="sum" data-s="none" hidden>
+    <span class="big-ic"><i data-i="sum"></i></span>
+    <h2>ยังไม่ได้สรุปเอกสารนี้</h2>
+    <p>EduGen จะอ่านทั้ง 4 เรื่อง แล้วสรุปเป็นภาพรวม ประเด็นสำคัญ และหัวข้อพร้อมเลขหน้า ใช้เวลาประมาณ 1 นาที</p>
+    <p class="muted small">แต่ละเอกสารสรุปได้ครั้งเดียว สรุปแล้วเก็บไว้ดูได้ตลอด</p>
+    <button class="btn btn-sun btn-lg" onclick="runSummary()">สรุปเอกสารนี้</button>
+  </div>
+
+  <!-- กำลังสรุป -->
+  <div class="state state-run sum-state" data-g="sum" data-s="run" hidden aria-live="polite">
+    <span class="tag"><i data-i="clock"></i>กำลังสรุป ผ่านไป <span id="sec">0</span> วินาที</span>
+    <h2>EduGen กำลังอ่านเอกสารของคุณ</h2>
+    <div class="bar indet"><b></b></div>
+    <ol class="steps">
+      <li class="done"><span class="dot"><i data-i="check"></i></span><b>อ่านทั้ง 4 เรื่อง</b><span class="st">เสร็จ</span></li>
+      <li class="now"><span class="dot"><i data-i="check"></i></span><b>รวมเป็นสรุปเดียว</b><span class="st">กำลังทำ</span></li>
+    </ol>
+    <p class="muted">ไปทำอย่างอื่นหรือปิดหน้านี้ได้ งานยังทำต่อ กลับมาดูที่หน้าสรุปได้เลย</p>
+  </div>
+
+  <!-- ไม่สำเร็จ -->
+  <div class="state state-err sum-state" data-g="sum" data-s="err" hidden>
+    <span class="tag"><i data-i="alert"></i>สรุปไม่สำเร็จ</span>
+    <h2>AI ไม่ตอบกลับภายใน 10 นาที</h2>
+    <p>ยังไม่เสียสิทธิ์สรุปของเอกสารนี้ กดลองใหม่ได้เลย</p>
+    <button class="btn btn-sun" onclick="runSummary()">ลองสรุปใหม่</button>
+  </div>
+
+  <!-- สรุปเสร็จ -->
+  <div data-g="sum" data-s="done">
+    <section class="sec">
+      <h2>ภาพรวม</h2>
+      <p class="overview">เอกสารนี้อธิบาย<span class="mk ov">การดูแลสุขภาพของวัยรุ่น 4 เรื่อง</span> ได้แก่ อาหารหลัก 5 หมู่ การทำงานของหัวใจ การออกกำลังกาย และการนอนหลับ โดยเน้นว่า<span class="mk ov">นิสัยเล็ก ๆ ในแต่ละวันส่งผลต่อสุขภาพในระยะยาว</span></p>
+    </section>
+
+    <section class="sec" style="margin-top:38px">
+      <h2>ประเด็นสำคัญ</h2>
+      <ul class="keys">
+        <li><span class="b"><i data-i="check"></i></span><span>อาหารหมู่ที่ 1 (โปรตีน) ช่วยซ่อมแซมส่วนที่สึกหรอของร่างกาย</span></li>
+        <li><span class="b"><i data-i="check"></i></span><span>หัวใจมี 4 ห้อง ห้องล่างซ้ายสูบเลือดไปเลี้ยงร่างกาย</span></li>
+        <li><span class="b"><i data-i="check"></i></span><span>วัยรุ่นควรออกกำลังกายวันละอย่างน้อย 60 นาที</span></li>
+        <li><span class="b"><i data-i="check"></i></span><span>วัยรุ่นควรนอนหลับวันละ 8–10 ชั่วโมง</span></li>
+      </ul>
+    </section>
+
+    <section class="sec" style="margin-top:38px">
+      <h2>หัวข้อ 4 เรื่อง</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap"><p class="muted small">กดที่หัวข้อเพื่อดูรายละเอียด</p><button class="btn btn-sm" id="allBtn" onclick="toggleAll()">เปิดทุกหัวข้อ</button></div>
+      <div class="topics">
+        <details class="topic" open><summary><span class="n">1</span>อาหารหลัก 5 หมู่<span class="chip">หน้า 1–6</span><i data-i="down" class="chev"></i></summary>
+          <div class="body"><p>อาหารแต่ละหมู่ให้สารอาหารต่างกัน ควรกินให้ครบทุกหมู่ในแต่ละวัน หมู่ที่ 1 ได้แก่ เนื้อสัตว์ ไข่ นม และถั่ว ช่วยสร้างและซ่อมแซมร่างกาย ส่วนหมู่ที่ 2 ข้าว แป้ง และน้ำตาล เป็นแหล่งพลังงานหลัก</p></div></details>
+        <details class="topic"><summary><span class="n">2</span>หัวใจและการไหลเวียนเลือด<span class="chip">หน้า 7–10</span><i data-i="down" class="chev"></i></summary>
+          <div class="body"><p>หัวใจมี 4 ห้อง เลือดดำเข้าห้องบนขวา ส่งไปฟอกที่ปอด แล้วกลับเข้าห้องบนซ้ายก่อนถูกสูบออกจากห้องล่างซ้าย ชีพจรขณะพักของคนปกติอยู่ที่ 60–100 ครั้งต่อนาที</p></div></details>
+        <details class="topic"><summary><span class="n">3</span>การออกกำลังกายที่เหมาะกับวัย<span class="chip">หน้า 11–14</span><i data-i="down" class="chev"></i></summary>
+          <div class="body"><p>ควรอบอุ่นร่างกายก่อนเริ่ม และจิบน้ำทุก 15–20 นาทีระหว่างออกกำลังกาย วัยรุ่นควรออกกำลังกายวันละอย่างน้อย 60 นาที</p></div></details>
+        <details class="topic"><summary><span class="n">4</span>การนอนหลับพักผ่อน<span class="chip">หน้า 15–20</span><i data-i="down" class="chev"></i></summary>
+          <div class="body"><p>การนอนไม่พอทำให้สมาธิลดลง ควรงดหน้าจอก่อนนอนอย่างน้อย 30 นาที และนอนให้ได้วันละ 8–10 ชั่วโมง</p></div></details>
+      </div>
+    </section>
+
+    <section class="sec" style="margin-top:38px">
+      <h2>ตัวเลขสำคัญ</h2>
+      <table class="nums">
+        <tr><td>ชีพจรขณะพักที่ปกติ</td><td>60–100 <small>ครั้ง/นาที</small></td></tr>
+        <tr><td>น้ำดื่มต่อวัน</td><td>8 <small>แก้ว</small></td></tr>
+        <tr><td>ออกกำลังกายต่อวัน</td><td>60 <small>นาที</small></td></tr>
+        <tr><td>เวลานอนของวัยรุ่น</td><td>8–10 <small>ชั่วโมง</small></td></tr>
+      </table>
+    </section>
+
+    <section class="next" style="margin-top:44px">
+      <div><b>อ่านจบแล้ว ลองทำข้อสอบดูไหม</b><span class="muted">มีข้อสอบรอทำอยู่ 4 ข้อ</span></div>
+      <a class="btn btn-pink btn-lg" href="quiz.html">ไปทำข้อสอบ</a>
+    </section>
+  </div>
+</div></main>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">สรุป: <button onclick="setState('sum','none')">ยังไม่สรุป</button><button onclick="runSummary()">กำลังทำ</button><button onclick="stopRun();setState('sum','err')">ไม่สำเร็จ</button><button onclick="stopRun();setState('sum','done')">เสร็จ</button></div>
+</details>
+
+<script>
+window.START_GROUP = 'sum';
+let timer;
+function stopRun(){ clearInterval(timer); }
+function runSummary(){
+  stopRun(); setState('sum','run'); let t = 0; $('#sec').textContent = 0;
+  timer = setInterval(() => { t++; $('#sec').textContent = t; if (t >= 5) { stopRun(); setState('sum','done'); } }, 1000);
+}
+function toggleAll(){ const ds = $$('.topic'), open = !ds.every(x => x.open); ds.forEach(x => x.open = open); $('#allBtn').textContent = open ? 'ปิดทุกหัวข้อ' : 'เปิดทุกหัวข้อ'; }
+const LABEL = { none:'ยังไม่สรุป', run:'กำลังสรุป', err:'สรุปไม่สำเร็จ', done:'สรุปแล้ว' };
+document.addEventListener('state', e => {
+  if (e.detail.group !== 'sum') return;
+  $('#sumSmall').textContent = LABEL[e.detail.s];
+  if (e.detail.s === 'done') swipe('.ov', 300, 500);
+});
+document.addEventListener('DOMContentLoaded', () => { if (!new URLSearchParams(location.search).get('s')) swipe('.ov', 400, 500); });
+</script>
+</body>
+</html>

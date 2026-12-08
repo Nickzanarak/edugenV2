@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ถาม-ตอบ สุขศึกษา ม.2 บทที่ 3 | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.qa{max-width:820px}
+.qa.page{padding-bottom:0}
+.chat{display:grid;gap:18px;padding-bottom:28px}
+.msg{max-width:82%;padding:14px 18px;border-radius:22px;border:2px solid;animation:rise .25s ease-out}
+.msg.me{justify-self:end;background:var(--sky-tint);border-color:var(--sky-dk);border-bottom-right-radius:6px;font-weight:500}
+.msg.bot{justify-self:start;background:#fff;border-color:var(--line);border-bottom-left-radius:6px;display:grid;gap:8px}
+.who{display:flex;align-items:center;gap:8px;font-family:var(--head);font-weight:500;font-size:.9rem}
+.who .av{width:28px;height:28px;border-radius:9px;background:var(--sky);border:2px solid var(--sky-dk);display:grid;place-items:center}
+.who .av .i{width:16px;height:16px}
+.src{justify-self:start}
+.nf{display:inline-flex;align-items:center;gap:6px;justify-self:start;font-family:var(--head);font-weight:500;padding:2px 12px 2px 8px;border:2px dashed var(--ink);border-radius:999px}
+.nf .i{width:20px;height:20px}
+.dots{display:inline-flex;gap:6px;align-items:center;margin-right:8px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--sky-dk);animation:hop 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s} .dots i:nth-child(3){animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:none}30%{transform:translateY(-7px)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.askbar{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--soft);padding:16px 0 18px;margin-top:10px}
+.askrow{display:flex;gap:12px;align-items:flex-end}
+.askrow textarea{flex:1;border:2px solid var(--line);border-radius:18px;padding:12px 16px;font-size:1.05rem;line-height:1.6;resize:none;min-height:56px}
+.askrow textarea:focus{border-color:var(--sky-dk);outline:3px solid var(--sky);outline-offset:0}
+.qa-state{--c:var(--sky);--cd:var(--sky-dk);--tint:var(--sky-tint)}
+.tries{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="docs.html" aria-current="page">เอกสารของฉัน</a>
+    <a href="bank.html">คลังข้อสอบ</a>
+  </nav>
+  <div class="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<section class="wrap dochead">
+  <a class="back" href="docs.html"><i data-i="back"></i>เอกสารของฉัน</a>
+  <h1>สุขศึกษา ม.2 บทที่ 3</h1>
+  <div class="meta"><span class="chip">PDF 20 หน้า</span><span class="chip">แบ่งได้ 4 เรื่อง</span><span class="muted small">อัปโหลด 8 ธ.ค. 2569</span></div>
+  <nav class="tools" aria-label="เครื่องมือของเอกสารนี้">
+    <a class="tool t-sum" href="summary.html"><span class="ic"><i data-i="sum"></i></span><span>สรุป<small>สรุปแล้ว</small></span></a>
+    <a class="tool t-quiz" href="quiz.html"><span class="ic"><i data-i="quiz"></i></span><span>ข้อสอบ<small>8 ข้อ</small></span></a>
+    <a class="tool t-qa" href="qa.html" aria-current="page"><span class="ic"><i data-i="qa"></i></span><span>ถาม-ตอบ<small>3 คำถาม</small></span></a>
+    <a class="tool t-note" href="note.html"><span class="ic"><i data-i="note"></i></span><span>โน้ต<small>มีโน้ต</small></span></a>
+  </nav>
+</section>
+
+<main class="page qa wrap">
+  <div class="state state-empty qa-state" data-g="qa" data-s="empty" hidden style="margin-bottom:20px">
+    <span class="big-ic"><i data-i="qa"></i></span>
+    <h2>ยังไม่มีคำถาม</h2>
+    <p>ถามอะไรก็ได้เกี่ยวกับเอกสารนี้ EduGen ตอบจากเนื้อหาในเอกสาร และบอกหน้าที่มาให้ด้วย</p>
+  </div>
+
+  <div class="chat" id="chat" data-g="qa" data-s="chat" aria-live="polite">
+    <div class="msg me">ควรดื่มน้ำวันละกี่แก้ว</div>
+    <div class="msg bot"><span class="who"><span class="av"><i data-i="qa"></i></span>EduGen</span>
+      <p>ควรดื่มน้ำสะอาดวันละประมาณ 8 แก้ว หรือราว 2 ลิตร และดื่มเพิ่มเมื่อออกกำลังกายหรืออากาศร้อน</p>
+      <span class="chip src" style="--c:var(--sky)"><span class="dot"></span>ที่มา หน้า 4</span></div>
+    <div class="msg me">แล้วถ้าออกกำลังกาย ต้องดื่มเพิ่มเท่าไร</div>
+    <div class="msg bot"><span class="who"><span class="av"><i data-i="qa"></i></span>EduGen</span>
+      <p>เอกสารแนะนำให้จิบน้ำทุก 15–20 นาทีระหว่างออกกำลังกาย แต่ไม่ได้บอกปริมาณเป็นแก้ว</p>
+      <span class="chip src" style="--c:var(--sky)"><span class="dot"></span>ที่มา หน้า 12</span></div>
+    <div class="msg me">กาแฟช่วยให้นอนหลับดีขึ้นไหม</div>
+    <div class="msg bot"><span class="who"><span class="av"><i data-i="qa"></i></span>EduGen</span>
+      <span class="nf"><i data-i="find"></i>ไม่พบในเอกสาร</span>
+      <p>เอกสารนี้ไม่ได้พูดถึงกาแฟกับการนอน ลองถามเรื่องที่อยู่ในเอกสาร เช่น ควรนอนวันละกี่ชั่วโมง</p></div>
+  </div>
+
+  <form class="askbar" onsubmit="event.preventDefault();ask()">
+    <div class="askrow">
+      <label for="q" style="position:absolute;left:-9999px">คำถาม</label>
+      <textarea id="q" rows="1" placeholder="ถามเกี่ยวกับเอกสารนี้"></textarea>
+      <button class="btn btn-sky btn-lg" type="submit" id="askBtn">ถาม</button>
+    </div>
+    <p class="muted small" style="margin-top:8px">EduGen จำคำถามก่อนหน้าได้ 5 ข้อ ถามต่อเนื่องได้เลย</p>
+  </form>
+</main>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">ถาม-ตอบ: <button onclick="setState('qa','empty')">ยังไม่มีคำถาม</button><button onclick="setState('qa','chat')">มีบทสนทนา</button></div>
+  <div class="row"><button onclick="ask('การนอนไม่พอส่งผลต่อการเรียนยังไง')">ถามแล้วรอคำตอบ</button><button onclick="ask('สรุปทุกเรื่องแล้วเทียบกันให้หน่อย', 'slow')">คำถามที่ใช้เวลานาน</button><button onclick="ask('หัวใจเต้นเร็วเพราะอะไร', 'err')">ตอบไม่สำเร็จ</button></div>
+</details>
+
+<script>
+window.START_GROUP = 'qa';
+function who(){ return `<span class="who"><span class="av">${icon('qa')}</span>EduGen</span>`; }
+let busy = false;
+function ask(text, kind){
+  if (busy) return;
+  const v = (text || $('#q').value).trim() || 'การนอนไม่พอส่งผลต่อการเรียนยังไง';
+  $('#q').value = ''; setState('qa','chat'); busy = true; $('#askBtn').disabled = true;
+  const c = $('#chat');
+  c.insertAdjacentHTML('beforeend', `<div class="msg me">${v}</div><div class="msg bot" id="th">${who()}<p><span class="dots"><i></i><i></i><i></i></span>กำลังหาคำตอบในเอกสาร</p></div>`);
+  $('#th').scrollIntoView({behavior:'smooth', block:'center'});
+  const slow = kind === 'slow';
+  if (slow) setTimeout(() => { const t = $('#th p'); if (t) t.insertAdjacentHTML('beforeend', '<br><span class="muted">คำถามนี้มีหลายประเด็น อาจใช้เวลานานขึ้นอีกสักครู่</span>'); }, 2200);
+  setTimeout(() => {
+    const th = $('#th');
+    th.outerHTML = kind === 'err'
+      ? `<div class="msg bot">${who()}<span class="tag" style="color:var(--bad)">${icon('alert')}ตอบไม่สำเร็จ</span><p>เชื่อมต่อ AI ไม่ได้ คำถามนี้ยังไม่ถูกบันทึก</p><button class="btn btn-sm btn-sky" type="button" onclick="this.closest('.msg').previousElementSibling.remove();this.closest('.msg').remove();ask('${v}')">ถามอีกครั้ง</button></div>`
+      : `<div class="msg bot">${who()}<p>${slow ? 'เอกสารมี 4 เรื่อง อาหาร หัวใจ การออกกำลังกาย และการนอน ทุกเรื่องเน้นนิสัยประจำวัน อาหารและการนอนส่งผลต่อพลังงาน ส่วนการออกกำลังกายช่วยให้หัวใจแข็งแรง' : 'นอนไม่พอทำให้สมาธิและความจำลดลง เรียนรู้ได้ช้าลง และอารมณ์แปรปรวนง่าย'}</p><span class="chip src" style="--c:var(--sky)"><span class="dot"></span>ที่มา ${slow ? 'หน้า 1–20' : 'หน้า 17–18'}</span></div>`;
+    busy = false; $('#askBtn').disabled = false;
+  }, slow ? 5200 : 2400);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
+});
+</script>
+</body>
+</html>

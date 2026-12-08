@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>กำลังเตรียมเอกสาร | EduGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!--APP--><script>
+/* ส่วนที่ทุกหน้าใช้ร่วมกัน: ไอคอน สลับสถานะ ข้อความลอย (เฉพาะภาพตัวอย่าง) */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ไอคอนเส้น วาดเอง ไม่ใช้อีโมจิ */
+const ICONS = {
+  sum:  '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  quiz: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.5 3 3 5-6.5"/>',
+  qa:   '<path d="M4 5h16v11H10l-6 4.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3.2"/>',
+  note: '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5V19.5h15v-5"/>',
+  check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+  x:    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+  save: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.6"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  type: '<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pen:  '<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+function icon(name, cls = '') {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+/* ใส่ไอคอนให้ทุก <i data-i="ชื่อ"> */
+function paintIcons(root = document) {
+  root.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i, el.className); });
+}
+
+/* สลับสถานะในหน้าเดียวกัน: <div data-g="sum" data-s="done"> */
+function setState(group, s) {
+  $$(`[data-g="${group}"]`).forEach(el => { el.hidden = el.dataset.s !== s; });
+  document.dispatchEvent(new CustomEvent('state', { detail: { group, s } }));
+}
+
+/* ขีดปากกาเน้นทีละอัน */
+function swipe(sel, start = 200, gap = 260) {
+  const els = $$(sel);
+  els.forEach(e => e.classList.remove('on'));
+  els.forEach((e, i) => setTimeout(() => e.classList.add('on'), calm ? 0 : start + i * gap));
+}
+
+function toast(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  paintIcons();
+  /* ลิงก์ที่ยังไม่ได้ทำในรอบนี้ */
+  $$('[data-later]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); toast('หน้านี้จะออกแบบหลังเลือกหน้าตาแล้ว');
+  }));
+  setTimeout(() => $('.logo .mk')?.classList.add('on'), calm ? 0 : 150);
+  /* ?s=none ตอนมาจากหน้ารออัปโหลด */
+  const s = new URLSearchParams(location.search).get('s');
+  if (s && window.START_GROUP) setState(window.START_GROUP, s);
+});
+</script><!--/APP-->
+<style>
+.up{max-width:680px;padding-top:56px;padding-bottom:120px}
+.upbox{display:grid;gap:22px;justify-items:start}
+.upbox h1{font-size:2.1rem}
+.upbox .big-ic{--c:var(--blue-tint);--cd:var(--blue)}
+.upbox .steps{margin-top:4px}
+.upbox .steps small{color:var(--ink2);font-weight:400}
+.done-box{--c:var(--mint);--cd:var(--mint-dk)}
+.done-box .big-ic{animation:popin .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{from{transform:scale(.5)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html"><span class="mk">EduGen</span></a>
+  <nav class="nav" aria-label="เมนูหลัก">
+    <a href="docs.html">เอกสารของฉัน</a>
+    <a href="bank.html">คลังข้อสอบ</a>
+  </nav>
+  <div class="me"><span class="avatar" aria-hidden="true">ม</span><span>มายด์</span><a class="linkbtn" href="index.html?guest=1">ออกจากระบบ</a></div>
+</div></header>
+
+<main class="wrap up">
+  <div class="upbox" data-g="up" data-s="run" aria-live="polite">
+    <span class="big-ic"><i data-i="file"></i></span>
+    <h1>กำลังเตรียมเอกสาร</h1>
+    <span class="chip" id="fname">สุขศึกษา ม.2 บทที่ 3.pdf</span>
+    <div class="bar"><b id="pbar"></b></div>
+    <ol class="steps" id="steps">
+      <li data-k="text"><span class="dot"><i data-i="check"></i></span><span><b>อ่านข้อความ</b><br><small id="s1">20 หน้า</small></span><span class="st">รอ</span></li>
+      <li data-k="img"><span class="dot"><i data-i="check"></i></span><span><b>อ่านรูปในไฟล์</b><br><small>3 หน้ามีรูปใหญ่</small></span><span class="st">รอ</span></li>
+      <li data-k="chunk"><span class="dot"><i data-i="check"></i></span><span><b>แบ่งเนื้อหาเป็นเรื่อง</b><br><small>หาว่าแต่ละเรื่องอยู่หน้าไหน ขั้นนี้นานสุด</small></span><span class="st">รอ</span></li>
+      <li data-k="save"><span class="dot"><i data-i="check"></i></span><span><b>บันทึกเอกสาร</b><br><small>เก็บไว้ในเอกสารของฉัน</small></span><span class="st">รอ</span></li>
+    </ol>
+    <p class="muted">ใช้เวลาประมาณ 20–40 วินาที เสร็จแล้วจะพาไปหน้าเอกสารเอง</p>
+  </div>
+
+  <div class="upbox done-box" data-g="up" data-s="done" hidden>
+    <span class="big-ic"><i data-i="check"></i></span>
+    <h1>เอกสารพร้อมแล้ว</h1>
+    <p>แบ่งได้ 4 เรื่อง กำลังพาไปหน้าเอกสาร</p>
+    <a class="btn btn-blue btn-lg" href="summary.html?s=none">ไปหน้าเอกสาร</a>
+  </div>
+
+  <div class="state state-err" data-g="up" data-s="err" hidden>
+    <span class="tag"><i data-i="alert"></i>อ่านไฟล์ไม่สำเร็จ</span>
+    <h2>เปิดไฟล์ “สุขศึกษา ม.2 บทที่ 3.pdf” ไม่ได้</h2>
+    <p>ไฟล์อาจเสียหรือตั้งรหัสผ่านไว้ ลองเปิดไฟล์ในเครื่องก่อน แล้วอัปโหลดใหม่ ยังไม่มีอะไรถูกบันทึก</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a class="btn btn-blue" href="index.html">เลือกไฟล์ใหม่</a>
+      <a class="btn" href="docs.html">ไปเอกสารของฉัน</a>
+    </div>
+  </div>
+</main>
+
+<details class="demo" open>
+  <summary>ตัวควบคุมภาพตัวอย่าง (ไม่ใช่ส่วนของเว็บ)</summary>
+  <div class="row">สถานะ: <button onclick="run(false)">เล่นใหม่ (PDF)</button><button onclick="run(true)">ข้อความที่พิมพ์</button><button onclick="stop();setState('up','err')">ไม่สำเร็จ</button></div>
+  <div class="row"><button onclick="stop()">หยุดไว้ (ไม่พาไปหน้าต่อ)</button><a href="index.html">กลับหน้าแรก</a></div>
+</details>
+
+<script>
+let tm = [], hold = false;
+function stop(){ hold = true; tm.forEach(clearTimeout); tm = []; }
+function run(isText){
+  stop(); hold = false; setState('up','run');
+  const li = $$('#steps li');
+  li.forEach(l => { l.className=''; l.hidden = isText && l.dataset.k==='img'; l.querySelector('.st').textContent='รอ'; });
+  $('#fname').textContent = isText ? 'ข้อความที่พิมพ์ 2,400 ตัวอักษร' : 'สุขศึกษา ม.2 บทที่ 3.pdf';
+  $('#s1').textContent = isText ? 'ไม่มีเลขหน้า' : '20 หน้า';
+  const vis = li.filter(l => !l.hidden), bar = $('#pbar');
+  let i = 0;
+  const step = () => {
+    vis.forEach((l,j) => { l.className = j<i ? 'done' : j===i ? 'now' : ''; l.querySelector('.st').textContent = j<i ? 'เสร็จ' : j===i ? 'กำลังทำ' : 'รอ'; });
+    bar.style.setProperty('--w', Math.round(i / vis.length * 100) + '%');
+    if (i < vis.length){ const wait = vis[i]?.dataset.k==='chunk' ? 2600 : 1100; i++; tm.push(setTimeout(step, wait)); }
+    else tm.push(setTimeout(() => { setState('up','done'); tm.push(setTimeout(() => { if(!hold) location.href='summary.html?s=none'; }, 1800)); }, 500));
+  };
+  step();
+}
+document.addEventListener('DOMContentLoaded', () => run(new URLSearchParams(location.search).get('t')==='text'));
+</script>
+</body>
+</html>
