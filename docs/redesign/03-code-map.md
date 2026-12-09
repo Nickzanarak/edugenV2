@@ -18,21 +18,22 @@
 
 | โฟลเดอร์ `app/` | เรื่อง | ไฟล์ข้างใน | lean.md | URL ตอนนี้ |
 |---|---|---|---|---|
-| `reading/` | 1 อ่าน PDF (ข้อความ + รูปผ่าน vision) | `routes.py` | 4.2 | `/pdf/extract` |
-| `chunking/` | 2 แบ่งก้อนตามเรื่อง | `chunking.py` | 4.3 | (ไม่มี ใช้ภายใน) |
+| `reading/` | 1 อ่าน PDF (ข้อความ + รูปผ่าน vision) | `routes.py` (ประตูเก่า) · `pdf_reader.py` (ตัวอ่านจริง รอบ ข) | 4.2 | `/pdf/extract` (เก่า) |
+| `chunking/` | 2 แบ่งก้อนตามเรื่อง | `chunking.py` (ตัวเก่า สรุป/ข้อสอบ/ถาม-ตอบเดิมยังใช้) · `topic_chunker.py` (ตัวใหม่ ≤15 ก้อน รอบ ข) | 4.3 | (ไม่มี ใช้ภายใน) |
 | `summary/` | 3 สรุป (Map-Reduce) | `routes.py` · `models.py` · `summarize_service.py` | 4.4 | `/summarize` |
 | `quiz/` | 4 ข้อสอบ (ปกติ + ประยุกต์) | `routes.py` · `models.py` · `quiz_service.py` · `nlp.py` (กันข้อซ้ำ) · `safe_math.py` (เช็กเลข) · `prompts/` (`source.py` + `applied_*.py`) | 4.5, 5 | `/quiz/topics` `/quiz/mcq` `/quiz/tf` |
 | `qa/` | 5 ถาม-ตอบ | `routes.py` · `models.py` · `qa_service.py` | 4.6 | `/qa` |
 | `bank/` | 6 คลังข้อสอบ + ส่งออก PDF | `routes.py` · `models.py` · `bank_service.py` · `export.py` | 6 | `/bank/...` `/export/...` |
 | `history/` | 7 ประวัติ + โน้ต | `routes.py` · `models.py` · `history_service.py` · `notes.py` | 7 | `/history/...` `/notes/...` |
-| `db/` | 8 ฐานข้อมูล (Firestore) | `firebase.py` | 7 | — |
+| `documents/` | 1–2 สร้างเอกสาร (อ่าน → แบ่งก้อนครั้งเดียว → บันทึก) + ปกแฟ้ม | `routes.py` · `models.py` · `document_service.py` | (ใหม่) | `/documents` `/documents/{docId}` |
+| `db/` | 8 ฐานข้อมูล (Firestore) | `firebase.py` · `documents.py` (ปกแฟ้ม + ท่อน + กล่องก้อน รอบ ข) | 7 | — |
 | `shared/` | ของใช้ร่วม | `config.py` (ตั้งค่า .env) · `security.py` (ล็อกอิน) · `ai_service.py` (ตัวเรียก AI) · `text.py` (ทำความสะอาดข้อความ) · `timing.py` (จับเวลา) · `health.py` (`/health`) · `schemas.py` (กล่อง "เนื้อหา" ที่สรุปกับข้อสอบใช้ร่วม) | 8 | `/health` |
 
 นอกโฟลเดอร์เรื่อง:
 - `app/main.py` จุดเปิดแอป ต่อประตูทุกเรื่องเข้าด้วยกัน **มีรายการ URL ครบทุกเส้น** (ห้ามย้าย: Azure เปิดด้วย `app.main:app`)
-- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
+- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
 
-ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/`
+ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py`
 
 ## ที่เก่า → ที่ใหม่ (ไว้แก้ lean.md / สไลด์ที่อ้างที่อยู่เก่า)
 
@@ -56,11 +57,11 @@
 
 | รอบ | จะเพิ่ม |
 |---|---|
-| ข | `reading/`: อัปโหลดแบบใหม่ และแยกโค้ดอ่าน PDF ออกจาก `routes.py` · `db/`: ปกแฟ้ม, `parts`, กล่องก้อน |
+| ข (เสร็จ 2026-12-09) | `reading/pdf_reader.py` · `chunking/topic_chunker.py` · `db/documents.py` · โฟลเดอร์ใหม่ `documents/` (อัปโหลดอยู่ที่นี่ ไม่ใช่ `reading/`) |
 | ค | `jobs/` (โฟลเดอร์ใหม่): สถานะงาน ใช้ร่วมระหว่างสรุปกับข้อสอบ |
 | ง | `quiz/`: ข้อสอบแบบใหม่ + โหมดประยุกต์แบบใหม่ · ลบโหมดประยุกต์เก่า (`quiz_service.py` จะสั้นลง) |
 | จ | `qa/`: ถาม-ตอบที่จำบริบท |
-| ฉ | `history/`: รายการเอกสาร, โน้ตผูกเอกสาร · `bank/`: คลังแบบใหม่ |
+| ฉ | `documents/`: รายการเอกสาร เปลี่ยนชื่อ ลบ · `history/`: โน้ตผูกเอกสาร · `bank/`: คลังแบบใหม่ |
 
 อัปเดตตารางนี้ทุกครั้งที่โครงไฟล์เปลี่ยน
 

@@ -11,6 +11,7 @@ from app.history import notes
 from app.bank import routes as bank
 from app.bank import export
 from app.history import routes as history
+from app.documents import routes as documents
 
 app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION)
 
@@ -51,6 +52,7 @@ app.include_router(notes.router, prefix="/notes", tags=["notes"])
 app.include_router(bank.router, prefix="/bank", tags=["bank"])
 app.include_router(export.router, prefix="/export", tags=["export"])
 app.include_router(history.router, prefix="/history", tags=["history"])
+app.include_router(documents.router, prefix="/documents", tags=["documents"])
 
 if __name__ == "__main__":
     import uvicorn
