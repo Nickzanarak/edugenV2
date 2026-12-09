@@ -15,8 +15,12 @@ MAX_PICKED_CHUNKS = 3
 
 # ใช้ดึงเลขหน้าจากป้าย [หน้า X] ในเนื้อหา
 _PAGE_NUM_RE = re.compile(r"\[หน้า\s*(\d+)\]")
+# เศษที่ Luna บางทีทิ้งไว้ท้ายคำตอบ เช่น "】【。" (วงเล็บและจุดแบบจีน)
+_TAIL_JUNK = r"[\s】【。]*"
 # ใช้จับบรรทัด [หน้าอ้างอิง: 1,3] ที่ AI เขียนต่อท้ายคำตอบ
-_REF_LINE_RE = re.compile(r"\[\s*หน้าอ้างอิง\s*[:：]\s*([\d\s,\-–]+)\]\s*$")
+# Luna บางทีเขียนเป็น 【หน้าอ้างอิง: 33】 ติดท้ายประโยคโดยไม่ขึ้นบรรทัดใหม่ จึงรับวงเล็บทั้ง [ ] และ 【 】
+_REF_LINE_RE = re.compile(r"[\[【]\s*หน้าอ้างอิง\s*[:：]\s*([\d\s,\-–]+)[\]】]" + _TAIL_JUNK + r"$")
+_TAIL_JUNK_RE = re.compile(_TAIL_JUNK + r"$")
 
 
 class QAService:
@@ -25,12 +29,14 @@ class QAService:
         """แยกบรรทัด [หน้าอ้างอิง: ...] ท้ายคำตอบออกมา
         คืน (คำตอบที่ตัดบรรทัดนั้นออกแล้ว, รายการเลขหน้า)
         ถ้า AI ไม่ได้เขียนบรรทัดนี้ จะคืนคำตอบเดิมกับรายการว่าง
+        เศษ 】【。 ท้ายคำตอบตัดทิ้งเสมอ
         """
-        m = _REF_LINE_RE.search(text.strip())
+        text = text.strip()
+        m = _REF_LINE_RE.search(text)
         if not m:
-            return text.strip(), []
+            return _TAIL_JUNK_RE.sub("", text), []
         pages = sorted({int(n) for n in re.findall(r"\d+", m.group(1))})
-        cleaned = _REF_LINE_RE.sub("", text.strip()).strip()
+        cleaned = _TAIL_JUNK_RE.sub("", text[:m.start()])
         return cleaned, pages
 
     @staticmethod

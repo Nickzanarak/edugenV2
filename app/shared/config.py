@@ -14,7 +14,8 @@ class Settings:
     ALLOW_DEMO_AUTH: bool = os.getenv("ALLOW_DEMO_AUTH", "false").lower() in ("1", "true", "yes")
 
     # ชื่อโมเดล AI ที่ใช้ทั้งระบบ (เปลี่ยนที่เดียวมีผลทุกฟีเจอร์)
-    AI_MODEL: str = os.getenv("AI_MODEL", "gpt-4o-mini")
+    # Luna รับ temperature ได้แค่ค่าเริ่มต้น ตัวตัดอยู่ใน shared/ai_service.py
+    AI_MODEL: str = os.getenv("AI_MODEL", "gpt-6-luna")
     # เวลารอสูงสุดต่อ 1 คำขอ AI (วินาที)
     AI_TIMEOUT: float = float(os.getenv("AI_TIMEOUT", "90"))
 
