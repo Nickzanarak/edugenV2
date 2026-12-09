@@ -18,6 +18,9 @@ class Settings:
     AI_MODEL: str = os.getenv("AI_MODEL", "gpt-6-luna")
     # เวลารอสูงสุดต่อ 1 คำขอ AI (วินาที)
     AI_TIMEOUT: float = float(os.getenv("AI_TIMEOUT", "90"))
+    # เวลารอต่อ 1 ครั้งของงานสรุปแบบใหม่ (งานเบื้องหลัง ไม่โดน Azure ตัดที่ 230 วิ)
+    # งานหนึ่งรอ AI ได้ถึง 4 ครั้งติดกัน (Map 2 + Reduce 2) ต้องไม่เกิน 10 นาที → ไม่เกิน 150 วิ
+    SUMMARY_AI_TIMEOUT: float = float(os.getenv("SUMMARY_AI_TIMEOUT", "150"))
 
     NEAR_DUP_THRESHOLD: float = 0.78
     CTX_CHAR_LIMIT: int = 30000

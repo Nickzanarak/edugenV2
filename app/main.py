@@ -53,6 +53,7 @@ app.include_router(bank.router, prefix="/bank", tags=["bank"])
 app.include_router(export.router, prefix="/export", tags=["export"])
 app.include_router(history.router, prefix="/history", tags=["history"])
 app.include_router(documents.router, prefix="/documents", tags=["documents"])
+app.include_router(summary.doc_router, prefix="/documents", tags=["summary"])
 
 if __name__ == "__main__":
     import uvicorn

@@ -1,11 +1,17 @@
 """Firestore ปลอมในหน่วยความจำ สำหรับเทสต์ชั้น DB แบบใหม่ (ไม่ต่อเน็ต ไม่เสียเงิน)
 
-ทำเท่าที่โค้ดใช้: collection / document / set / get / update / delete / stream / batch
+ทำเท่าที่โค้ดใช้: collection / document / set / get / update / delete / stream / batch / transaction
 และเลียนเพดานจริง 2 ข้อ ให้เทสต์จับได้ถ้าโค้ดเขียนเกิน:
 - 1 แฟ้มไม่เกิน 1 MiB (1,048,576 ไบต์)
 - 1 batch ไม่เกิน 10 MiB และไม่เกิน 500 คำสั่ง
+
+transaction (รอบ ค): ใช้คู่กับ fake_transactional แทน firestore.transactional
+- ทำทีละ transaction (ล็อกทั้งฐาน) เหมือนของจริงที่กันงานชนกัน
+- ต้องอ่านก่อนเขียน (ของจริงห้ามอ่านหลังเขียนใน transaction เดียวกัน)
+- ฟังก์ชันข้างในพัง = ไม่เขียนอะไรเลย
 """
 import datetime
+import threading
 import uuid
 
 try:
@@ -88,7 +94,9 @@ class DocRef:
         self._check(new)
         self._store.docs[self.path] = new
 
-    def get(self):
+    def get(self, transaction=None):
+        if transaction is not None and transaction._ops:
+            raise FakeLimitError("อ่านหลังเขียนใน transaction เดียวกัน (ของจริงไม่ยอม)")
         return Snapshot(self, self._store.docs.get(self.path))
 
     def delete(self):
@@ -151,17 +159,35 @@ class Batch:
         self._ops = []
 
 
+class Transaction(Batch):
+    """transaction ปลอม: เก็บคำสั่งเขียนไว้ แล้วลงทีเดียวตอนจบ (ตรวจเพดานเหมือน batch)"""
+
+
+def fake_transactional(fn):
+    """แทน firestore.transactional: ล็อกทั้งฐาน → รันฟังก์ชัน → เขียนทีเดียว · พังกลางทาง = ไม่เขียน"""
+    def wrapper(transaction, *args, **kwargs):
+        with transaction._store.lock:
+            result = fn(transaction, *args, **kwargs)
+            transaction.commit()
+            return result
+    return wrapper
+
+
 class FakeFirestore:
     def __init__(self):
         self.docs = {}              # path tuple → dict
         self.commits = []           # จำนวนคำสั่งของแต่ละ batch ที่ commit สำเร็จ
         self.fail_next_commits = 0  # ตั้ง > 0 ให้ commit ครั้งถัดไปพัง
+        self.lock = threading.RLock()
 
     def collection(self, name):
         return CollRef(self, (name,))
 
     def batch(self):
         return Batch(self)
+
+    def transaction(self):
+        return Transaction(self)
 
     def paths(self, prefix=()):
         return sorted(p for p in self.docs if p[:len(prefix)] == tuple(prefix))

@@ -65,3 +65,40 @@ def test_returns_the_real_answer(fake):
 def test_accepts_temperature_rule():
     assert ai_service.accepts_temperature("gpt-5.4-mini") is True
     assert ai_service.accepts_temperature("gpt-6-luna") is False
+
+
+# ---------- create_once: เรียก 1 ครั้ง ตั้งเวลารอเอง ไม่ให้ไลบรารีลองซ้ำเอง (งานสรุปแบบใหม่ รอบ ค) ----------
+
+class FakeRawWithOptions:
+    def __init__(self):
+        self.options = None
+        self.comp = FakeCompletions()
+
+    def with_options(self, **kw):
+        self.options = kw
+        raw = type("Raw", (), {})()
+        raw.chat = type("Chat", (), {})()
+        raw.chat.completions = self.comp
+        return raw
+
+
+@pytest.fixture
+def fake_opts(monkeypatch):
+    raw = FakeRawWithOptions()
+    monkeypatch.setattr(ai_service, "_raw_client", raw)
+    return raw
+
+
+def test_create_once_sets_timeout_and_no_library_retry(fake_opts):
+    out = ai_service.create_once(timeout=150, model="gpt-5.4-mini",
+                                 messages=[{"role": "user", "content": "x"}], temperature=0.15)
+    assert out == "ok"
+    assert fake_opts.options == {"timeout": 150, "max_retries": 0}
+    assert fake_opts.comp.received["temperature"] == 0.15
+
+
+def test_create_once_drops_temperature_for_luna(fake_opts):
+    ai_service.create_once(timeout=150, model="gpt-6-luna",
+                           messages=[{"role": "user", "content": "x"}], temperature=0.15)
+    assert "temperature" not in fake_opts.comp.received
+    assert fake_opts.comp.received["model"] == "gpt-6-luna"

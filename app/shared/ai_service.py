@@ -29,9 +29,24 @@ def _create(**kwargs):
     ถ้ารุ่นที่ใช้ไม่รับ ตัด temperature ทิ้งก่อนส่ง แล้วรุ่นนั้นจะใช้ค่าเริ่มต้นของมันเอง
     ค่าอื่น (model, messages, response_format) ส่งต่อครบเหมือนเดิม
     """
+    return _raw_client.chat.completions.create(**_fit_model(kwargs))
+
+
+def _fit_model(kwargs):
+    """ตัด temperature ทิ้งถ้ารุ่นนี้ไม่รับ ค่าอื่นส่งต่อครบ"""
     if "temperature" in kwargs and not accepts_temperature(kwargs.get("model", "")):
-        kwargs = {k: v for k, v in kwargs.items() if k != "temperature"}
-    return _raw_client.chat.completions.create(**kwargs)
+        return {k: v for k, v in kwargs.items() if k != "temperature"}
+    return kwargs
+
+
+def create_once(*, timeout: float, **kwargs):
+    """เรียก AI 1 ครั้ง ตั้งเวลารอเอง และไม่ให้ไลบรารีลองซ้ำเอง (ผู้เรียกลองใหม่เอง)
+
+    ใช้กับงานเบื้องหลัง (สรุปแบบใหม่ รอบ ค): งานไม่โดน Azure ตัดที่ 230 วิ จึงรอได้นานกว่า 90 วิ
+    แต่ต้องคุมจำนวนครั้งที่ลอง ไม่งั้นงานยาวเกิน 10 นาทีแล้วถูกนับว่าพัง
+    """
+    return _raw_client.with_options(timeout=timeout, max_retries=0).chat.completions.create(
+        **_fit_model(kwargs))
 
 
 # ทุกไฟล์เรียกแบบเดิม: client.chat.completions.create(...) แต่จะวิ่งผ่าน _create ก่อนเสมอ

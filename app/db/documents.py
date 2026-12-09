@@ -242,6 +242,13 @@ def read_full_text(uid: str, doc_id: str, cover: Optional[Dict] = None, db=None)
     return text
 
 
+def save_chunk_summary(uid: str, doc_id: str, no: int, summary: Dict, db=None) -> None:
+    """เก็บผลสรุปรายก้อน (Map) ลงกล่อง (รอบ ค) · ไม่แตะเนื้อหาก้อน"""
+    db = db or _get_db()
+    box = _doc_ref(db, uid, doc_id).collection("chunks").document(f"{no:03d}")
+    box.update({"summary": summary, "summarizedAt": _now()})
+
+
 def read_chunks(uid: str, doc_id: str, cover: Optional[Dict] = None, db=None) -> List[Dict]:
     """อ่านกล่องก้อนทุกกล่อง (แค่ chunkCount กล่อง) คืน dict ที่มี text เป็นข้อความปกติเสมอ"""
     db = db or _get_db()
