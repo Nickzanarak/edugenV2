@@ -1,8 +1,8 @@
 import pytest
 from fastapi import HTTPException
 
-from app.models.bank import QuestionIn
-from app.services.bank_service import BankService
+from app.bank.models import QuestionIn
+from app.bank.bank_service import BankService
 
 
 @pytest.fixture
@@ -40,8 +40,8 @@ def bank_store(monkeypatch):
         assert user_id == uid
         store[kind] = items
 
-    monkeypatch.setattr("app.services.bank_service._read_list", fake_read_list)
-    monkeypatch.setattr("app.services.bank_service._write_list", fake_write_list)
+    monkeypatch.setattr("app.bank.bank_service._read_list", fake_read_list)
+    monkeypatch.setattr("app.bank.bank_service._write_list", fake_write_list)
     return uid, store
 
 

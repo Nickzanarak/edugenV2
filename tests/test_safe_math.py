@@ -1,6 +1,6 @@
 import pytest
 
-from app.utils import safe_math
+from app.quiz import safe_math
 
 
 @pytest.mark.parametrize("expr,stated,expected", [

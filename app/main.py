@@ -1,8 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
+from app.shared.config import settings
 from app.db.firebase import init_firebase
-from app.api.routes import health, pdf, summary, quiz, qa, notes, bank, export, history
+from app.shared import health
+from app.reading import routes as pdf
+from app.summary import routes as summary
+from app.quiz import routes as quiz
+from app.qa import routes as qa
+from app.history import notes
+from app.bank import routes as bank
+from app.bank import export
+from app.history import routes as history
 
 app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION)
 

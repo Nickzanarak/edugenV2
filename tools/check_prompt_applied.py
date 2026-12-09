@@ -54,9 +54,9 @@ MCQ_REVIEW_ITEMS = [
 
 
 def capture():
-    import app.services.ai_service as ai
-    import app.services.quiz_service as qs
-    from app.services import prompts as P
+    import app.shared.ai_service as ai
+    import app.quiz.quiz_service as qs
+    from app.quiz import prompts as P
 
     box = {}
 

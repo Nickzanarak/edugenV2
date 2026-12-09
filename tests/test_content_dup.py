@@ -7,8 +7,8 @@ import os
 
 os.environ.setdefault("OPENAI_API_KEY", "dummy-for-tests")
 
-from app.services.quiz_service import QuizService
-from app.services import prompts as P
+from app.quiz.quiz_service import QuizService
+from app.quiz import prompts as P
 
 
 def mcq(question, answer_text, answer="ก"):

@@ -1,9 +1,9 @@
 """โครงสร้างคู่มือ prompt ของโหมดประยุกต์: ทุกเล่มต้องมีของครบชุด และไม่ชนกัน"""
 import pytest
 
-from app.services import prompts as P
-from app.services.prompts import source as S
-from app.services.prompts import applied_math, applied_language, applied_general
+from app.quiz import prompts as P
+from app.quiz.prompts import source as S
+from app.quiz.prompts import applied_math, applied_language, applied_general
 
 # ของที่ทุกเล่มต้องมี ชื่อเดียวกัน (ดูหัวไฟล์เล่ม) — สวิตช์หยิบไปใช้โดยไม่รู้ว่าเล่มไหน
 REQUIRED = {

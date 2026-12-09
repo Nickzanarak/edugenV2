@@ -1,6 +1,6 @@
 import pytest
 
-from app.utils.nlp import same_question
+from app.quiz.nlp import same_question
 
 T = 0.78      # เกณฑ์เดียวกับที่คลังใช้ (settings.NEAR_DUP_THRESHOLD)
 

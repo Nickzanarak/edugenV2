@@ -38,7 +38,7 @@ TOPICS = ["นิยามรากที่สอง", "จำนวนกำ�
 
 def capture():
     """ดักจับ prompt ที่จะถูกส่งให้ AI โดยไม่ยิงจริง"""
-    import app.services.ai_service as ai
+    import app.shared.ai_service as ai
 
     box = {}
 
@@ -52,7 +52,7 @@ def capture():
 
     ai.client = types.SimpleNamespace(chat=FakeChat())
 
-    import app.services.quiz_service as qs
+    import app.quiz.quiz_service as qs
     qs.client = ai.client
     Q = qs.QuizService
 

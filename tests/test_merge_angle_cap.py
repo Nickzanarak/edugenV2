@@ -8,8 +8,8 @@ import os
 
 os.environ.setdefault("OPENAI_API_KEY", "dummy-for-tests")
 
-from app.services import quiz_service as qs
-from app.services.quiz_service import QuizService
+from app.quiz import quiz_service as qs
+from app.quiz.quiz_service import QuizService
 
 
 def _mcq(text, angle):

@@ -1,4 +1,4 @@
-from app.utils.nlp import jaccard, similar, filter_near_dups
+from app.quiz.nlp import jaccard, similar, filter_near_dups
 
 
 def test_jaccard_identical():

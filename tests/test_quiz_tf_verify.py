@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services import quiz_service
-from app.services.quiz_service import QuizService
-from app.services import prompts as P
-from app.services.prompts import applied_core, applied_math, applied_language
+from app.quiz import quiz_service
+from app.quiz.quiz_service import QuizService
+from app.quiz import prompts as P
+from app.quiz.prompts import applied_core, applied_math, applied_language
 
 
 # ----- _math_verdict -----
@@ -79,7 +79,7 @@ def _mock_client(monkeypatch, results):
             )
 
     fake = types.SimpleNamespace(chat=types.SimpleNamespace(completions=C()))
-    monkeypatch.setattr("app.services.quiz_service.client", fake)
+    monkeypatch.setattr("app.quiz.quiz_service.client", fake)
 
 
 def test_verify_tf_drops_item_whose_answer_contradicts_python(monkeypatch):
@@ -145,7 +145,7 @@ def test_verify_tf_review_failclosed_drops_all_on_error(monkeypatch):
             raise RuntimeError("network down")
 
     fake = types.SimpleNamespace(chat=types.SimpleNamespace(completions=Boom()))
-    monkeypatch.setattr("app.services.quiz_service.client", fake)
+    monkeypatch.setattr("app.quiz.quiz_service.client", fake)
     items = [{"question": "ภาษา", "answer": "true"}]
     assert QuizService._verify_tf(items, "applied") == []
 
@@ -870,7 +870,7 @@ def test_language_angle_is_recognised_and_checked():
 
 def test_source_mode_ignores_kind():
     """โหมดเดิมไม่รู้จักป้าย ได้ข้อความเดิมไม่ว่าจะส่ง kind อะไรมา"""
-    from app.services.prompts import source as S
+    from app.quiz.prompts import source as S
     for kind in P.KINDS:
         assert P.answer_rules_mcq("source", kind) == S.ANSWER_RULES_MCQ
         assert P.tf_json_format("source", kind) == S.TF_JSON

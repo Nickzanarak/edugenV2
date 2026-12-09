@@ -10,8 +10,8 @@ import types
 
 os.environ.setdefault("OPENAI_API_KEY", "dummy-for-tests")
 
-from app.services.quiz_service import QuizService
-from app.services import prompts as P
+from app.quiz.quiz_service import QuizService
+from app.quiz import prompts as P
 
 
 def _mock_client(monkeypatch, results):
@@ -27,7 +27,7 @@ def _mock_client(monkeypatch, results):
             )
 
     fake = types.SimpleNamespace(chat=types.SimpleNamespace(completions=C()))
-    monkeypatch.setattr("app.services.quiz_service.client", fake)
+    monkeypatch.setattr("app.quiz.quiz_service.client", fake)
     return calls
 
 
@@ -97,7 +97,7 @@ def test_failclosed_drops_all_on_error(monkeypatch):
             raise RuntimeError("network down")
 
     fake = types.SimpleNamespace(chat=types.SimpleNamespace(completions=Boom()))
-    monkeypatch.setattr("app.services.quiz_service.client", fake)
+    monkeypatch.setattr("app.quiz.quiz_service.client", fake)
     assert QuizService._review_mcq([mcq("x")], 4, "applied", "language", "เนื้อหา") == []
 
 
