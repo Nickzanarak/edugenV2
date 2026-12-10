@@ -98,3 +98,4 @@ class GenOutput:
     items: List[Dict] = field(default_factory=list)
     ai_calls: int = 0
     ai_errors: int = 0
+    spares: List[Dict] = field(default_factory=list)   # ข้อที่ผ่านแต่เกินจำนวน (ไม่เก็บลง DB)

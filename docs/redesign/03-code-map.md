@@ -21,7 +21,7 @@
 | `reading/` | 1 อ่าน PDF (ข้อความ + รูปผ่าน vision) | `routes.py` (ประตูเก่า) · `pdf_reader.py` (ตัวอ่านจริง รอบ ข) | 4.2 | `/pdf/extract` (เก่า) |
 | `chunking/` | 2 แบ่งก้อนตามเรื่อง | `chunking.py` (ตัวเก่า สรุป/ข้อสอบ/ถาม-ตอบเดิมยังใช้) · `topic_chunker.py` (ตัวใหม่ ≤15 ก้อน รอบ ข) | 4.3 | (ไม่มี ใช้ภายใน) |
 | `summary/` | 3 สรุป (Map-Reduce) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `summarize_service.py` (ตัวเก่า `/summarize`) · `doc_prompts.py` (prompt + สูตรงบ รอบ ค) · `doc_summary.py` (ตัวสรุปใหม่ อ่านกล่องก้อน รอบ ค) | 4.4 | `/summarize` (เก่า) · `/documents/{docId}/summary` |
-| `quiz/` | 4 ข้อสอบ (ปกติ + ประยุกต์) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `quiz_service.py` (ตัวเก่า + ตัวสร้าง prompt ที่ตัวใหม่ใช้ร่วม) · `doc_quiz.py` (ข้อสอบแบบใหม่: ช่อง `slots/quiz` งาน ตอบ ส่ง ทำใหม่ รอบ ง) · `generator.py` (ตัวออกข้อโหมดปกติใหม่ รอบ ง) · `shuffle.py` (สลับตัวเลือกที่หลังบ้าน รอบ ง) · `nlp.py` (กันข้อซ้ำ) · `safe_math.py` (เช็กเลข) · `prompts/` (`source.py` + `applied_*.py`) | 4.5, 5 | `/quiz/topics` `/quiz/mcq` `/quiz/tf` (เก่า) · `/documents/{docId}/quiz…` |
+| `quiz/` | 4 ข้อสอบ (ปกติ + ประยุกต์) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `quiz_service.py` (ตัวเก่า เหลือโหมดปกติ + ตัวสร้าง prompt ที่ตัวใหม่ใช้ร่วม) · `doc_quiz.py` (ข้อสอบแบบใหม่: ช่อง `slots/quiz` งาน ตอบ ส่ง ทำใหม่ รอบ ง) · `generator.py` (ตัวออกข้อโหมดปกติใหม่ รอบ ง) · `applied.py` (ตัวออกข้อโหมดประยุกต์ใหม่: ออกข้อปกติแล้วแปลง รอบ ง) · `shuffle.py` (สลับตัวเลือกที่หลังบ้าน รอบ ง) · `nlp.py` (กันข้อซ้ำ) · `safe_math.py` (เช็กเลข) · `prompts/` (`source.py` โหมดปกติ · `convert.py` แปลงเป็นข้อประยุกต์ · `__init__.py` ชื่อโหมด + บรรทัดระดับความยาก) | 4.5, 5 | `/quiz/topics` `/quiz/mcq` `/quiz/tf` (เก่า) · `/documents/{docId}/quiz…` |
 | `qa/` | 5 ถาม-ตอบ | `routes.py` · `models.py` · `qa_service.py` | 4.6 | `/qa` |
 | `bank/` | 6 คลังข้อสอบ + ส่งออก PDF | `routes.py` · `models.py` · `bank_service.py` · `export.py` | 6 | `/bank/...` `/export/...` |
 | `history/` | 7 ประวัติ + โน้ต | `routes.py` · `models.py` · `history_service.py` · `notes.py` | 7 | `/history/...` `/notes/...` |
@@ -32,9 +32,9 @@
 
 นอกโฟลเดอร์เรื่อง:
 - `app/main.py` จุดเปิดแอป ต่อประตูทุกเรื่องเข้าด้วยกัน **มีรายการ URL ครบทุกเส้น** (ห้ามย้าย: Azure เปิดด้วย `app.main:app`)
-- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
+- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน (prompt ประยุกต์ใหม่ตรึงด้วย `tests/test_applied_prompts.py`) · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
 
-ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py` · `summary/doc_summary.py` ใช้ `jobs/` + `db/documents.py` + `chunking/topic_chunker.py` (นับขนาดเรื่อง) + ตัวกรองตัวเลขใน `summary/summarize_service.py` · `quiz/doc_quiz.py` ใช้ `jobs/` + `db/documents.py` · `quiz/generator.py` ใช้ตัวสร้าง prompt ใน `quiz/quiz_service.py`
+ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py` · `summary/doc_summary.py` ใช้ `jobs/` + `db/documents.py` + `chunking/topic_chunker.py` (นับขนาดเรื่อง) + ตัวกรองตัวเลขใน `summary/summarize_service.py` · `quiz/doc_quiz.py` ใช้ `jobs/` + `db/documents.py` · `quiz/generator.py` ใช้ตัวสร้าง prompt ใน `quiz/quiz_service.py` · `quiz/applied.py` ใช้ `generator.py` + `chunking/topic_chunker.py` (แบ่งหน้า)
 
 ## ที่เก่า → ที่ใหม่ (ไว้แก้ lean.md / สไลด์ที่อ้างที่อยู่เก่า)
 
@@ -60,7 +60,7 @@
 |---|---|
 | ข (เสร็จ 2026-12-09) | `reading/pdf_reader.py` · `chunking/topic_chunker.py` · `db/documents.py` · โฟลเดอร์ใหม่ `documents/` (อัปโหลดอยู่ที่นี่ ไม่ใช่ `reading/`) |
 | ค (เสร็จ 2026-12-10) | โฟลเดอร์ใหม่ `jobs/` · `summary/doc_prompts.py` · `summary/doc_summary.py` (ทางใหม่อยู่ใน `summary/` แต่ URL ขึ้นต้น `/documents`) |
-| ง (ส่วน 1 เสร็จ 2026-12-10) | `quiz/doc_quiz.py` · `quiz/generator.py` · `quiz/shuffle.py` (ทางใหม่อยู่ใน `quiz/` แต่ URL ขึ้นต้น `/documents`) · ยังเหลือ: โหมดประยุกต์แบบใหม่ + ลบโหมดประยุกต์เก่า (`quiz_service.py` จะสั้นลง) |
+| ง (เสร็จ 2026-12-10) | `quiz/doc_quiz.py` · `quiz/generator.py` · `quiz/shuffle.py` · `quiz/applied.py` · `quiz/prompts/convert.py` (ทางใหม่อยู่ใน `quiz/` แต่ URL ขึ้นต้น `/documents`) · ลบ `prompts/applied_*.py` 4 ไฟล์ + `tools/check_prompt_applied.py` · `quiz_service.py` เหลือโหมดปกติ (1,476 → 451 บรรทัด) |
 | จ | `qa/`: ถาม-ตอบที่จำบริบท |
 | ฉ | `documents/`: รายการเอกสาร เปลี่ยนชื่อ ลบ · `history/`: โน้ตผูกเอกสาร · `bank/`: คลังแบบใหม่ |
 

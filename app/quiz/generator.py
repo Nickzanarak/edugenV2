@@ -137,7 +137,7 @@ class _Run:
         self.lock = threading.Lock()
         self.ai_calls = 0
         self.ai_errors = 0
-        self.threshold = P.near_dup_threshold(P.MODE_SOURCE, settings.NEAR_DUP_THRESHOLD)
+        self.threshold = settings.NEAR_DUP_THRESHOLD
         method = (inp.cover.get("chunking") or {}).get("method")
         self.spread = SPREAD_LINE if method == "fallback" else ""
         self.exclude = exclude_items(inp.existing)
@@ -195,10 +195,13 @@ class _Run:
         return [items[i] for i in chosen]
 
     # ---------- ออกข้อจากก้อนเดียว
-    def from_chunk(self, no: int, quota: int, tries: int, extra_exclude: List[Dict]) -> List[Dict]:
+    def from_chunk(self, no: int, quota: int, tries: int,
+                   extra_exclude: List[Dict]) -> Tuple[List[Dict], List[Dict]]:
+        """คืน (ข้อที่ได้ ≤ quota, ข้อสำรอง = ข้อที่ผ่านแต่เกินโควตา จากการขอเผื่อ)"""
         box, req = self.boxes[no], self.req
         pages = page_label(box, self.inp.cover)
         got: List[Dict] = []
+        spare: List[Dict] = []
         for t in range(tries):
             need = quota - len(got)
             if need <= 0:
@@ -219,13 +222,12 @@ class _Run:
             if batch is None:
                 break                   # ล่มสองครั้งติด หรือเลยเวลา: ก้อนนี้พอแค่นี้
             for raw in batch:
-                if len(got) >= quota:
-                    break
                 q = S.clean({**raw, "type": req.type})
-                if q is None or any(similar(q["question"], g["question"]) >= self.threshold for g in got):
+                if q is None or any(similar(q["question"], g["question"]) >= self.threshold for g in got + spare):
                     continue
-                got.append({**q, "sourceChunk": no, "sourcePages": pages, "base": None})
-        return got
+                item = {**q, "sourceChunk": no, "sourcePages": pages, "base": None}
+                (got if len(got) < quota else spare).append(item)
+        return got, spare
 
 
 def generate(inp: GenInput) -> GenOutput:
@@ -235,6 +237,7 @@ def generate(inp: GenInput) -> GenOutput:
     nos = sorted(run.boxes)
     usage = Counter(q.get("sourceChunk") for q in inp.existing if q.get("sourceChunk") in run.boxes)
     collected: List[Dict] = []
+    spares: List[Dict] = []        # ข้อที่ผ่านแต่เกินโควตา (โหมดประยุกต์ใช้แทนข้อที่แปลงไม่ได้)
     short: Set[int] = set()        # ก้อนที่ได้ไม่ครบในงานนี้ (เก็บตกไม่กลับไปขอซ้ำ)
 
     for rnd in range(1 + TOPUP_ROUNDS):
@@ -265,14 +268,21 @@ def generate(inp: GenInput) -> GenOutput:
         with ThreadPoolExecutor(max_workers=len(picked)) as pool:
             results = list(pool.map(lambda no: run.from_chunk(no, plan[no], tries, extra), picked))
 
-        for no, got in zip(picked, results):
+        for no, (got, spare) in zip(picked, results):
             if len(got) < plan[no]:
                 short.add(no)
             for q in got:
                 if len(collected) >= req.count:
-                    break
+                    spares.append(q)
+                    continue
                 if any(similar(q["question"], c["question"]) >= run.threshold for c in collected):
                     continue            # แต่ละก้อนมองไม่เห็นกัน ตัดข้อซ้ำข้ามก้อนตอนรวม
                 collected.append(q)
+            spares += spare
 
-    return GenOutput(items=collected, ai_calls=run.ai_calls, ai_errors=run.ai_errors)
+    # ข้อสำรองต้องไม่ซ้ำข้อที่ได้ และไม่ซ้ำกันเอง
+    kept: List[Dict] = []
+    for q in spares:
+        if not any(similar(q["question"], c["question"]) >= run.threshold for c in collected + kept):
+            kept.append(q)
+    return GenOutput(items=collected, ai_calls=run.ai_calls, ai_errors=run.ai_errors, spares=kept)
