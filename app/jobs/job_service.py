@@ -17,7 +17,7 @@ import datetime
 import traceback
 import uuid
 from dataclasses import dataclass
-from typing import Callable, Dict, Optional
+from typing import Callable, Dict, Optional, Tuple
 
 from app.db import firebase
 
@@ -75,11 +75,14 @@ def _in_transaction(db, fn):
 # ---------------------------------------------------------------- จองงาน
 
 def claim(db, slot_ref, *, once: bool, cover_ref=None, cover_field: Optional[str] = None,
-          extra: Optional[Dict] = None, now: Optional[datetime.datetime] = None) -> Claim:
+          extra: Optional[Dict] = None, check: Optional[Callable[[Dict], None]] = None,
+          now: Optional[datetime.datetime] = None) -> Claim:
     """อ่าน-เช็ก-เขียน `job` ใน transaction เดียว (กฎ 25)
 
     once=True (สรุป): เสร็จแล้วคืนของเดิม ไม่เริ่มใหม่ · once=False (ข้อสอบ): เสร็จแล้วเริ่มใหม่ได้
     cover_ref: ต้องมีปกแฟ้ม (ไม่มี = TargetMissing) · cover_field: ช่องบนปกที่ตามสถานะ (เช่น summaryState)
+    check(ข้อมูลช่อง): ด่านก่อนเริ่มงานใหม่ (เช่น เพดานข้อสอบ) โยน error = ไม่เริ่ม ไม่เขียนอะไร
+      อยู่ใน transaction เดียวกับการจอง จึงไม่มีงานอื่นแทรกระหว่างเช็กกับจอง
     """
     t = _now(now)
 
@@ -94,6 +97,8 @@ def claim(db, slot_ref, *, once: bool, cover_ref=None, cover_field: Optional[str
             return Claim("running", job, data)
         if once and job and job.get("status") == DONE:
             return Claim("done", job, data)
+        if check is not None:
+            check(data)
 
         new_job = {
             "jobId": uuid.uuid4().hex,
@@ -118,18 +123,27 @@ def claim(db, slot_ref, *, once: bool, cover_ref=None, cover_field: Optional[str
 
 # ---------------------------------------------------------------- อัปเดตระหว่างทำ / จบงาน
 
-def _close(db, slot_ref, job_id: str, *, status: str, fields: Optional[Dict], error: Optional[str],
-           error_code: Optional[str], cover_ref, cover_field: Optional[str], cover_extra: Optional[Dict],
+Apply = Callable[[Dict], Tuple[Optional[Dict], Optional[Dict], Optional[Dict]]]
+
+
+def _close(db, slot_ref, job_id: str, *, status: str, apply: Optional[Apply], error: Optional[str],
+           error_code: Optional[str], cover_ref, cover_field: Optional[str],
            now: Optional[datetime.datetime]) -> bool:
-    """ปิดงาน (เสร็จ/พัง) ถ้างานใน DB ยังเป็นงานนี้และยัง running · คืน False ถ้าถูกงานใหม่แทนที่แล้ว"""
+    """ปิดงาน (เสร็จ/พัง) ถ้างานใน DB ยังเป็นงานนี้และยัง running · คืน False ถ้าถูกงานใหม่แทนที่แล้ว
+
+    apply(ข้อมูลช่องตอนนี้) → (ช่องที่จะเขียน, ช่องเพิ่มใน job, ช่องที่จะเขียนบนปก)
+    คิดจากข้อมูลที่อ่านใน transaction เดียวกัน (ข้อสอบต้องต่อท้ายข้อเดิม ไม่ทับคำตอบที่ผู้ใช้เพิ่งเลือก)
+    """
     t = _now(now)
 
     def body(tx):
         snap = slot_ref.get(transaction=tx)
-        job = (snap.to_dict() or {}).get("job") if snap.exists else None
+        data = (snap.to_dict() or {}) if snap.exists else {}
+        job = data.get("job")
         if not job or job.get("jobId") != job_id or job.get("status") != RUNNING:
             return False
-        closed = {**job, "status": status, "finishedAt": t, "step": None,
+        fields, job_extra, cover_extra = apply(data) if apply else (None, None, None)
+        closed = {**job, **(job_extra or {}), "status": status, "finishedAt": t, "step": None,
                   "error": error, "errorCode": error_code}
         tx.update(slot_ref, {**(fields or {}), "job": closed})
         if cover_ref is not None:
@@ -147,15 +161,22 @@ def finish(db, slot_ref, job_id: str, result: Optional[Dict] = None, *, cover_re
            cover_field: Optional[str] = None, cover_extra: Optional[Dict] = None,
            now: Optional[datetime.datetime] = None) -> bool:
     """เขียนผล + status done ในครั้งเดียว (กฎ 24)"""
-    return _close(db, slot_ref, job_id, status=DONE, fields=result, error=None, error_code=None,
-                  cover_ref=cover_ref, cover_field=cover_field, cover_extra=cover_extra, now=now)
+    return _close(db, slot_ref, job_id, status=DONE, apply=lambda _d: (result, None, cover_extra),
+                  error=None, error_code=None, cover_ref=cover_ref, cover_field=cover_field, now=now)
+
+
+def finish_with(db, slot_ref, job_id: str, apply: Apply, *, cover_ref=None,
+                cover_field: Optional[str] = None, now: Optional[datetime.datetime] = None) -> bool:
+    """เขียนผลแบบอ่าน-แก้-เขียน + status done ในครั้งเดียว (รอบ ง ข้อสอบ: ต่อท้ายข้อเดิม)"""
+    return _close(db, slot_ref, job_id, status=DONE, apply=apply, error=None, error_code=None,
+                  cover_ref=cover_ref, cover_field=cover_field, now=now)
 
 
 def fail(db, slot_ref, job_id: str, code: str, message: str, *, cover_ref=None,
          cover_field: Optional[str] = None, now: Optional[datetime.datetime] = None) -> bool:
     """status error + ข้อความที่ผู้ใช้อ่านเข้าใจ (ไม่แตะปกแฟ้มช่องอื่น)"""
-    return _close(db, slot_ref, job_id, status=ERROR, fields=None, error=message, error_code=code,
-                  cover_ref=cover_ref, cover_field=cover_field, cover_extra=None, now=now)
+    return _close(db, slot_ref, job_id, status=ERROR, apply=None, error=message, error_code=code,
+                  cover_ref=cover_ref, cover_field=cover_field, now=now)
 
 
 def set_step(db, slot_ref, job_id: str, step: str) -> bool:
@@ -197,11 +218,12 @@ def view(job: Optional[Dict], now: Optional[datetime.datetime] = None) -> Option
 
 # ---------------------------------------------------------------- ตัวรันงานเบื้องหลัง
 
-def run(db, slot_ref, job_id: str, work: Callable[[Callable[[str], None]], Dict], *, cover_ref=None,
+def run(db, slot_ref, job_id: str, work: Callable[[Callable[[str], None]], object], *, cover_ref=None,
         cover_field: Optional[str] = None, cover_extra: Optional[Dict] = None, label: str = "job") -> None:
     """รันงานเบื้องหลัง 1 งาน แล้วจดผลลง DB · ห้ามโยน error ออก (ไม่มีใครรอรับแล้ว)
 
-    work(step) คืน dict ผลที่จะเขียนลงช่องประจำ · เรียก step("map") เพื่อบอกขั้น
+    work(step) คืน dict ผลที่จะเขียนลงช่องประจำ หรือฟังก์ชัน apply แบบ finish_with (อ่าน-แก้-เขียน)
+    เรียก step("map") เพื่อบอกขั้น
     พังแบบ JobError = ใช้รหัสของมัน · พังแบบอื่น = job_failed + ข้อความกลาง (รายละเอียดลง log)
     """
     def step(name: str) -> None:
@@ -223,8 +245,12 @@ def run(db, slot_ref, job_id: str, work: Callable[[Callable[[str], None]], Dict]
         return
 
     try:
-        if not finish(db, slot_ref, job_id, result, cover_ref=cover_ref, cover_field=cover_field,
-                      cover_extra=cover_extra):
+        if callable(result):
+            closed = finish_with(db, slot_ref, job_id, result, cover_ref=cover_ref, cover_field=cover_field)
+        else:
+            closed = finish(db, slot_ref, job_id, result, cover_ref=cover_ref, cover_field=cover_field,
+                            cover_extra=cover_extra)
+        if not closed:
             print(f"[JOB] {label}: งานถูกแทนที่แล้ว ไม่เขียนผล", flush=True)
     except Exception as e:
         print(f"[JOB] {label}: เขียนผลไม่สำเร็จ: {type(e).__name__}: {e}", flush=True)

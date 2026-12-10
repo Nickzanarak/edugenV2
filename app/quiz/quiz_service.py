@@ -905,17 +905,22 @@ class QuizService:
         return False
 
     @staticmethod
+    def topics_prompt(content: str) -> str:
+        """คำสั่งดึงหัวข้อ (ใช้ร่วมกับข้อสอบแบบใหม่ ซึ่งส่งทั้งก้อน · รอบ ง)"""
+        return f"""
+สกัดหัวข้อ/แนวคิดสำคัญจากเนื้อหาด้านล่าง (ไม่เกิน 30 หัวข้อ)
+ตอบ JSON: {{"topics":["หัวข้อ1","หัวข้อ2"]}}
+เนื้อหา:
+{content}
+"""
+
+    @staticmethod
     def extract_topics(context: str) -> List[str]:
         ctx = (context or "").strip()
         if not ctx:
             raise HTTPException(400, "context ว่าง")
 
-        prompt = f"""
-สกัดหัวข้อ/แนวคิดสำคัญจากเนื้อหาด้านล่าง (ไม่เกิน 30 หัวข้อ)
-ตอบ JSON: {{"topics":["หัวข้อ1","หัวข้อ2"]}}
-เนื้อหา:
-{sample_across_document(ctx, settings.CTX_CHAR_LIMIT)}
-"""
+        prompt = QuizService.topics_prompt(sample_across_document(ctx, settings.CTX_CHAR_LIMIT))
         try:
             r = client.chat.completions.create(
                 model=settings.AI_MODEL,
@@ -1234,11 +1239,21 @@ class QuizService:
         rule_plan: Optional[List[Tuple[str, int]]] = None,
         tries: int = 0,
         kind: Optional[str] = None,
+        whole: bool = False,
+        spread: str = "",
+        create=None,
     ) -> List[Dict[str, Any]]:
+        """whole / spread / create ใช้กับข้อสอบแบบใหม่ (รอบ ง) ค่าเริ่มต้น = ของเดิมทุกตัวอักษร
+        whole  = ส่งทั้งก้อน ไม่ตัดเหลือ 30,000 ตัวอักษร
+        spread = บรรทัดสั่งให้กระจาย (ก้อนจากทางสำรอง) · "" = ไม่เติม
+        create = ตัวเรียก AI (งานเบื้องหลังตั้งเวลารอเอง) · None = ตัวเดิม
+        """
         mode = P.normalize_mode(mode)
         kind = P.normalize_kind(kind)
         exclude_block = P.exclude_block(exclude_list, settings.EXCLUDE_LIST_LIMIT, mode)
         topic_block = P.topic_block(topic_hints, n, mode)
+        content = ctx.strip() if whole else sample_across_document(ctx, settings.CTX_CHAR_LIMIT)
+        spread_block = f"- {spread}\n" if spread else ""
 
         difficulty_block = P.difficulty_block(difficulty, mode)
         answer_rules = P.answer_rules_mcq(mode, kind)
@@ -1260,7 +1275,7 @@ class QuizService:
 สร้างข้อสอบปรนัย {n} ข้อ จากเนื้อหาด้านล่าง
 - แต่ละข้อต้องมีตัวเลือก {cc} ตัวเลือกพอดี คือ {letters_text} เท่านั้น ห้ามมากหรือน้อยกว่านี้
 - คำตอบถูกมีเพียงข้อเดียว
-
+{spread_block}
 *** ข้อห้ามเด็ดขาด (สำคัญที่สุด) ***
 ห้ามสร้างตัวเลือกที่รวมตัวเลือกอื่น เช่น "ทั้งหมดที่กล่าวมา", "ถูกทุกข้อ", "ข้อ ก และ ข", "ไม่มีข้อใดถูก", "ทุกข้อข้างต้น" หรือข้อความใด ๆ ที่มีความหมายทำนองนี้ — เด็ดขาด ทุกกรณี
 ตัวเลือกทุกตัวต้องเป็นคำตอบที่เป็นอิสระต่อกัน และมีเพียงตัวเดียวที่ถูก
@@ -1279,9 +1294,9 @@ class QuizService:
 {avoid_block}{difficulty_block}
 {topic_block}{exclude_block}
 เนื้อหา:
-{sample_across_document(ctx, settings.CTX_CHAR_LIMIT)}
+{content}
 """
-        r = client.chat.completions.create(
+        r = (create or client.chat.completions.create)(
             model=settings.AI_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.3,
@@ -1307,9 +1322,7 @@ class QuizService:
             print(f"[TIME] quiz: mcq math dropped {math_dropped} ข้อ (เฉลยไม่ตรงผลคำนวณ)")
 
         # เล่มภาษา/ทั่วไปไม่มี Python ตรวจเฉลย ให้ AI ตรวจทานแทน (คณิตข้ามด่านนี้)
-        checked = QuizService._review_mcq(
-            checked, cc, mode, kind, sample_across_document(ctx, settings.CTX_CHAR_LIMIT)
-        )
+        checked = QuizService._review_mcq(checked, cc, mode, kind, content)
 
         return filter_near_dups(
             checked,
@@ -1414,11 +1427,16 @@ class QuizService:
         rule_plan: Optional[List[Tuple[str, int]]] = None,
         tries: int = 0,
         kind: Optional[str] = None,
+        whole: bool = False,
+        spread: str = "",
+        create=None,
     ) -> List[Dict[str, Any]]:
+        """whole / spread / create ใช้กับข้อสอบแบบใหม่ (รอบ ง) ความหมายเดียวกับ _gen_mcq_once"""
         mode = P.normalize_mode(mode)
         kind = P.normalize_kind(kind)
         exclude_block = P.exclude_block(exclude_list, settings.EXCLUDE_LIST_LIMIT, mode)
         topic_block = P.topic_block(topic_hints, n, mode)
+        spread_block = f"- {spread}\n" if spread else ""
 
         difficulty_block = P.difficulty_block(difficulty, mode)
         answer_rules = P.answer_rules_tf(mode, kind)
@@ -1431,19 +1449,19 @@ class QuizService:
 
         # เนื้อหาชุดเดียวกับที่ส่งให้ตัวสร้าง จะถูกส่งให้ตัวตรวจใช้ตรวจขอบเขตด้วย
         # (ต้องเป็นชุดเดียวกัน ไม่งั้นตัวตรวจจะตีตกข้อที่ดีเพราะมองไม่เห็นกฎที่ตัวสร้างเห็น)
-        content = sample_across_document(ctx, settings.CTX_CHAR_LIMIT)
+        content = ctx.strip() if whole else sample_across_document(ctx, settings.CTX_CHAR_LIMIT)
 
         prompt = f"""
 สร้างข้อสอบ ถูก/ผิด จำนวน {n} ข้อ จากเนื้อหาด้านล่าง
 - ให้เหตุผลสั้น ๆ ทุกข้อ
-- ตอบ JSON: {tf_json}
+{spread_block}- ตอบ JSON: {tf_json}
 
 {avoid_block}{want_block}{rules_block}{difficulty_block}
 {topic_block}{exclude_block}
 เนื้อหา:
 {content}
 """
-        r = client.chat.completions.create(
+        r = (create or client.chat.completions.create)(
             model=settings.AI_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.25,

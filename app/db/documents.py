@@ -249,6 +249,13 @@ def save_chunk_summary(uid: str, doc_id: str, no: int, summary: Dict, db=None) -
     box.update({"summary": summary, "summarizedAt": _now()})
 
 
+def save_chunk_topics(uid: str, doc_id: str, no: int, topics: Dict, db=None) -> None:
+    """เก็บหัวข้อคำใบ้ข้อสอบของก้อน {items, used, createdAt} ลงกล่อง (รอบ ง) · ไม่แตะเนื้อหาก้อน"""
+    db = db or _get_db()
+    box = _doc_ref(db, uid, doc_id).collection("chunks").document(f"{no:03d}")
+    box.update({"topics": topics})
+
+
 def read_chunks(uid: str, doc_id: str, cover: Optional[Dict] = None, db=None) -> List[Dict]:
     """อ่านกล่องก้อนทุกกล่อง (แค่ chunkCount กล่อง) คืน dict ที่มี text เป็นข้อความปกติเสมอ"""
     db = db or _get_db()

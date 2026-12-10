@@ -2,7 +2,7 @@ import pytest
 
 from app.quiz.nlp import same_question
 
-T = 0.78      # เกณฑ์เดียวกับที่คลังใช้ (settings.NEAR_DUP_THRESHOLD)
+T = 0.80      # เกณฑ์เดียวกับที่คลังใช้ (settings.NEAR_DUP_THRESHOLD · เดิม 0.78 เปลี่ยน 2026-12-10)
 
 
 # ----- โครงเดียวกัน เลขต่างกัน = คนละข้อ ต้องให้เข้าคลังได้ -----
