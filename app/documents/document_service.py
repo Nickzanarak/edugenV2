@@ -1,5 +1,6 @@
-"""สร้างเอกสาร 1 ชิ้น (รอบ ข): อ่านเนื้อหา → แบ่งก้อนครั้งเดียว → เขียนปกแฟ้ม + ท่อน + กล่องก้อน
+"""เอกสาร: สร้าง (รอบ ข) · อ่านปก · รายการ / เปลี่ยนชื่อ / ลบ (รอบ ฉ)
 
+สร้าง = อ่านเนื้อหา → แบ่งก้อนครั้งเดียว → เขียนปกแฟ้ม + ท่อน + กล่องก้อน
 "สร้างเอกสาร" กับ "สรุป" แยกกัน: ที่นี่ไม่สรุป (summaryState = "none")
 """
 import asyncio
@@ -8,6 +9,7 @@ from typing import Dict, List, Optional
 
 from app.chunking.topic_chunker import plan_chunks
 from app.db import documents as docs_db
+from app.jobs import job_service
 from app.reading.pdf_reader import PdfReadError, read_pdf_pages, join_labeled_pages
 
 # เพดานกันฐานข้อมูลพัง (เจ้าของตกลง 2026-12-09) · หน้าเว็บไม่บอกล่วงหน้า เตือนเฉพาะตอนเกิน
@@ -19,13 +21,20 @@ TEXT_DEFAULT_NAME = "ข้อความที่พิมพ์"
 
 
 class UploadError(Exception):
-    """สร้างเอกสารไม่ได้ · code = รหัสสั้นให้หน้าเว็บแปลงเป็นข้อความไทย"""
+    """คำขอเอกสารใช้ไม่ได้ · code = รหัสสั้นให้หน้าเว็บแปลงเป็นข้อความไทย
+    (ชื่อเดิมจากรอบ ข · รอบ ฉ ใช้กับรายการ / เปลี่ยนชื่อ / ลบ ด้วย เรียกอีกชื่อว่า DocError)"""
 
     def __init__(self, code: str, message: str, status: int = 422):
         super().__init__(message)
         self.code = code
         self.message = message
         self.status = status
+
+
+DocError = UploadError
+
+PAGE_SIZE = 30          # รายการเอกสารทีละ 30 (02 D2 · 01 §7)
+NAME_MAX_CHARS = 200    # ชื่อเอกสาร (Claude ตัดสิน)
 
 
 def _save(uid: str, *, file_name: str, source_type: str, text: str,
@@ -94,6 +103,7 @@ async def create_from_text(uid: str, text: str, file_name: Optional[str] = None)
 
 _PUBLIC_FIELDS = ("fileName", "sourceType", "status", "pageCount", "charCount", "topicCount",
                   "summaryState", "visionFailedPages", "quizStats", "createdAt", "updatedAt")
+_EMPTY_STATS = {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None}
 
 
 def public_cover(doc_id: str, cover: Dict) -> Dict:
@@ -103,6 +113,7 @@ def public_cover(doc_id: str, cover: Dict) -> Dict:
     out["chunking"] = {"method": ch.get("method"), "chunkCount": ch.get("chunkCount"),
                        "groups": ch.get("groups") or []}
     out["qaCount"] = cover.get("qaCount") or 0   # จำนวนถาม-ตอบ (รอบ จ · ไม่มีช่อง = ยังไม่เคยถาม)
+    out["hasNote"] = bool(cover.get("hasNote"))  # มีโน้ตไหม (รอบ ฉ · 02 D3)
     return out
 
 
@@ -114,3 +125,94 @@ def get_document(uid: str, doc_id: str) -> Dict:
     if cover is None:
         raise UploadError("not_found", "ไม่พบเอกสาร", 404)
     return public_cover(doc_id, cover)
+
+
+# ---------------------------------------------------------------- รายการ / เปลี่ยนชื่อ / ลบ (รอบ ฉ)
+
+def _db():
+    try:
+        return docs_db._get_db()
+    except docs_db.DbUnavailable:
+        raise DocError("db_unavailable", "ฐานข้อมูลยังไม่พร้อม", 503)
+
+
+def list_item(doc_id: str, cover: Dict) -> Dict:
+    """1 แถวในรายการเอกสาร (02 D2) · ช่องที่ไม่มีให้ค่าว่างที่ใช้ได้ (กฎ 19)"""
+    return {
+        "docId": doc_id,
+        "fileName": cover.get("fileName") or "",
+        "sourceType": cover.get("sourceType") or "pdf",
+        "status": cover.get("status") or "draft",
+        "pageCount": cover.get("pageCount") or 0,
+        "topicCount": cover.get("topicCount") or 0,
+        "summaryState": cover.get("summaryState") or "none",
+        "quizStats": {**_EMPTY_STATS, **(cover.get("quizStats") or {})},
+        "qaCount": cover.get("qaCount") or 0,
+        "hasNote": bool(cover.get("hasNote")),
+        "createdAt": cover.get("createdAt"),
+        "updatedAt": cover.get("updatedAt"),
+    }
+
+
+def list_documents(uid: str, cursor: Optional[str] = None) -> Dict:
+    """ทีละ 30 เรียงใช้ล่าสุดก่อน · แสดงทั้ง draft และ active (02 §5.4 ป้าย "ยังไม่ได้ใช้")
+    อ่านพัง = error `list_failed` ไม่ใช่รายการว่าง (บั๊ก 4)"""
+    db = _db()
+    try:
+        items, next_cursor = docs_db.list_covers(uid, PAGE_SIZE, cursor or None, db=db)
+    except docs_db.BadCursor:
+        raise DocError("bad_cursor", "รายการเปลี่ยนไประหว่างโหลด ให้โหลดรายการใหม่", 400)
+    except Exception as e:
+        print(f"[DOC] อ่านรายการเอกสารไม่สำเร็จ: {type(e).__name__}: {e}", flush=True)
+        raise DocError("list_failed", "โหลดรายการเอกสารไม่สำเร็จ", 500)
+    return {"items": [list_item(i, c) for i, c in items], "nextCursor": next_cursor}
+
+
+def clean_name(name) -> str:
+    if not isinstance(name, str) or not name.strip():
+        raise DocError("name_empty", "ต้องมีชื่อเอกสาร", 400)
+    name = name.strip()
+    if len(name) > NAME_MAX_CHARS:
+        raise DocError("name_too_long", f"ชื่อยาวเกิน {NAME_MAX_CHARS} ตัวอักษร", 400)
+    return name
+
+
+def rename_document(uid: str, doc_id: str, name) -> Dict:
+    """เปลี่ยนแค่ fileName · ไม่ขยับ updatedAt (01 §7 · ลำดับในรายการไม่เปลี่ยน)"""
+    name = clean_name(name)
+    db = _db()
+    ref = docs_db._doc_ref(db, uid, doc_id)
+
+    def body(tx):
+        if not ref.get(transaction=tx).exists:
+            raise DocError("not_found", "ไม่พบเอกสาร", 404)
+        tx.update(ref, {"fileName": name})
+
+    try:
+        job_service._in_transaction(db, body)
+    except DocError:
+        raise
+    except Exception as e:
+        print(f"[DOC] เปลี่ยนชื่อไม่สำเร็จ {doc_id}: {type(e).__name__}: {e}", flush=True)
+        raise DocError("save_failed", "เปลี่ยนชื่อไม่สำเร็จ", 500)
+    return {"docId": doc_id, "fileName": name}
+
+
+def delete_document(uid: str, doc_id: str) -> Dict:
+    """ลบเอกสาร + ทุกอย่างข้างใต้ (เนื้อหา ก้อน สรุป ข้อสอบ คะแนน ถาม-ตอบ โน้ต) · ข้อในคลังไม่หาย
+    โน้ตอยู่ใต้เอกสาร (slots/note) จึงหายด้วย (บั๊ก 3 ของทางเดิม)"""
+    db = _db()
+    try:
+        cover = docs_db.get_cover(uid, doc_id, db=db)
+    except Exception as e:
+        print(f"[DOC] อ่านปกก่อนลบไม่สำเร็จ {doc_id}: {type(e).__name__}: {e}", flush=True)
+        raise DocError("delete_failed", "ลบเอกสารไม่สำเร็จ", 500)
+    if cover is None:
+        raise DocError("not_found", "ไม่พบเอกสาร", 404)
+    try:
+        n = docs_db.delete_document(uid, doc_id, db=db)
+    except Exception as e:
+        print(f"[DOC] ลบเอกสารไม่สำเร็จ {doc_id}: {type(e).__name__}: {e}", flush=True)
+        raise DocError("delete_failed", "ลบเอกสารไม่สำเร็จ ลองอีกครั้ง", 500)
+    print(f"[DOC] ลบเอกสาร {doc_id} ({n} แฟ้ม)", flush=True)
+    return {"ok": True, "docId": doc_id}

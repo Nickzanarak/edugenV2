@@ -6,14 +6,19 @@ POST /documents            สร้างเอกสาร 1 ชิ้น
     ทำไมไม่ใช้ฟอร์ม: ตัวรับฟอร์มของ FastAPI รับช่องข้อความได้ไม่เกิน 1 MB (ไทยราว 340,000 ตัวอักษร)
 GET  /documents/{docId}    ปกแฟ้ม
 
+GET    /documents?cursor=  รายการทีละ 30 (รอบ ฉ · 02 D2)
+PATCH  /documents/{docId}  เปลี่ยนชื่อ {"fileName": "..."} (รอบ ฉ · D4)
+DELETE /documents/{docId}  ลบทั้งกิ่ง (รอบ ฉ · D5)
+
 error ตอบ {"detail": {"code": "...", "message": "..."}} หน้าเว็บแปลง code เป็นข้อความไทยเอง
-รอบ ฉ เพิ่ม: รายการ (GET /documents) · เปลี่ยนชื่อ (PATCH) · ลบ (DELETE)
 """
-from fastapi import APIRouter, Depends, HTTPException, Request
+from typing import Optional
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from starlette.datastructures import UploadFile
 
 from app.documents import document_service as svc
-from app.documents.models import DocumentCreated
+from app.documents.models import DocumentCreated, DocumentListOut, DocumentRenamed
 from app.shared.security import get_current_user
 
 router = APIRouter()
@@ -73,9 +78,36 @@ async def create_document(request: Request, uid: str = Depends(get_current_user)
         raise _http(e)
 
 
+@router.get("", response_model=DocumentListOut)
+def list_documents(cursor: Optional[str] = None, uid: str = Depends(get_current_user)):
+    try:
+        return svc.list_documents(uid, cursor)
+    except svc.UploadError as e:
+        raise _http(e)
+
+
 @router.get("/{docId}")
 def get_document(docId: str, uid: str = Depends(get_current_user)):
     try:
         return svc.get_document(uid, docId)
+    except svc.UploadError as e:
+        raise _http(e)
+
+
+@router.patch("/{docId}", response_model=DocumentRenamed)
+def rename_document(docId: str, body=Body(..., examples=[{"fileName": "ชื่อใหม่"}]),
+                    uid: str = Depends(get_current_user)):
+    if not isinstance(body, dict) or "fileName" not in body:
+        raise _bad("ต้องมีช่อง fileName")
+    try:
+        return svc.rename_document(uid, docId, body["fileName"])
+    except svc.UploadError as e:
+        raise _http(e)
+
+
+@router.delete("/{docId}")
+def delete_document(docId: str, uid: str = Depends(get_current_user)):
+    try:
+        return svc.delete_document(uid, docId)
     except svc.UploadError as e:
         raise _http(e)

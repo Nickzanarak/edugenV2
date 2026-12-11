@@ -4,6 +4,19 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def on_azure(env) -> bool:
+    """Azure App Service ตั้ง WEBSITE_SITE_NAME ให้ทุกแอปเอง (ในเครื่องเราไม่มี)"""
+    return bool(env.get("WEBSITE_SITE_NAME"))
+
+
+def demo_auth_allowed(env) -> bool:
+    asked = str(env.get("ALLOW_DEMO_AUTH", "false")).lower() in ("1", "true", "yes")
+    if asked and on_azure(env):
+        print("[คำเตือน] ALLOW_DEMO_AUTH=true ถูกปิดอัตโนมัติ เพราะรันบน Azure (ห้ามเปิดบนเซิร์ฟเวอร์จริง)")
+        return False
+    return asked
+
 class Settings:
     PROJECT_NAME: str = "EduGen API"
     VERSION: str = "4.0.0"
@@ -11,7 +24,9 @@ class Settings:
     FIREBASE_PROJECT_ID: str = os.getenv("FIREBASE_PROJECT_ID", "")
     FRONTEND_ORIGINS: str = os.getenv("FRONTEND_ORIGINS", "")
     GOOGLE_APPLICATION_CREDENTIALS: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "./service-account.json")
-    ALLOW_DEMO_AUTH: bool = os.getenv("ALLOW_DEMO_AUTH", "false").lower() in ("1", "true", "yes")
+    # โหมด demo: ยอมให้ระบุตัวตนด้วย header X-User-Id (ใช้ในเครื่องตัวเอง ลองกับบัญชี test-*)
+    # บนเซิร์ฟเวอร์จริงต้องปิด (01 §9 ข้อ 21) → บน Azure ปิดให้เสมอ แม้ตั้งค่าเป็น true (รอบ ฉ)
+    ALLOW_DEMO_AUTH: bool = demo_auth_allowed(os.environ)
 
     # ชื่อโมเดล AI ที่ใช้ทั้งระบบ (เปลี่ยนที่เดียวมีผลทุกฟีเจอร์)
     # Luna รับ temperature ได้แค่ค่าเริ่มต้น ตัวตัดอยู่ใน shared/ai_service.py

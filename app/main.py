@@ -50,12 +50,14 @@ app.include_router(quiz.router, prefix="/quiz", tags=["quiz"])
 app.include_router(qa.router, prefix="/qa", tags=["qa"])
 app.include_router(notes.router, prefix="/notes", tags=["notes"])
 app.include_router(bank.router, prefix="/bank", tags=["bank"])
+app.include_router(bank.sets_router, prefix="/bank", tags=["bank"])
 app.include_router(export.router, prefix="/export", tags=["export"])
 app.include_router(history.router, prefix="/history", tags=["history"])
 app.include_router(documents.router, prefix="/documents", tags=["documents"])
 app.include_router(summary.doc_router, prefix="/documents", tags=["summary"])
 app.include_router(quiz.doc_router, prefix="/documents", tags=["quiz"])
 app.include_router(qa.doc_router, prefix="/documents", tags=["qa"])
+app.include_router(history.doc_router, prefix="/documents", tags=["notes"])
 
 if __name__ == "__main__":
     import uvicorn

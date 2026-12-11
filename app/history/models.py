@@ -1,5 +1,6 @@
+import datetime
 from pydantic import BaseModel
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 class QAPair(BaseModel):
     question: str
@@ -22,3 +23,15 @@ class QuizHistoryIn(BaseModel):
 
 class RenameHistoryIn(BaseModel):
     new_name: str
+
+
+# ---------------------------------------------------------------- โน้ตแบบใหม่ (รอบ ฉ)
+
+class DocNoteIn(BaseModel):
+    """PUT /documents/{docId}/note · ช่องไม่มี = bad_request (ตรวจใน service ให้ได้รูป {code, message})"""
+    content: Optional[str] = None
+
+
+class DocNoteOut(BaseModel):
+    content: str
+    updatedAt: Optional[datetime.datetime] = None   # None = ยังไม่เคยบันทึก

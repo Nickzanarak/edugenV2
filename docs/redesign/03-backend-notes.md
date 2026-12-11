@@ -735,3 +735,307 @@ body ที่ไม่ใช่ JSON object หรือ `question` ไม่�
 - ป้าย "N คำถาม" ในหน้าเอกสาร ใช้ `qaCount` จากปก (`GET /documents/{docId}`)
 - ไม่มีปุ่มลบทีละข้อ ไม่มีปุ่มเริ่มเรื่องใหม่ (02 §1.5 / §5.8) · หน้าเว็บไม่ต้องส่งบทสนทนาหรือเนื้อหามา
 - เลิกเรียก `/qa` เดิมเมื่อย้ายเสร็จ (ทางเดิมยังอยู่จนกว่าเจ้าของจะสั่งลบ)
+
+## รอบ ฉ — รายการเอกสาร เปลี่ยนชื่อ ลบ · โน้ต · คลังแบบใหม่ · ความปลอดภัย · ล้างข้อมูลระบบเดิม (2026-12-11)
+
+> **สถานะ:** โค้ดเสร็จ เทสต์ฟรีผ่าน ลองกับ Firestore จริงแล้ว (บัญชีทดสอบ ฟรี) · ข้อมูลระบบเดิมลบแล้ว · ยังไม่ commit (เจ้าของกด git เอง) · **รอบนี้ไม่เรียก AI เลย** จึงไม่มีเทสต์เสียเงิน
+> **เป็นรอบสุดท้ายของหลังบ้าน (แชท 3)** · เขียนละเอียดแบบรอบ จ ตามที่เจ้าของขอ อ่านหัวข้อนี้แล้วควรแก้โค้ดส่วนนี้ต่อได้โดยไม่ต้องย้อนอ่านแชท
+> ออกแบบตาม `01-db-design.md` §6.1 §6.7 §6.9–6.10 §7 §9 · `02-ui-design.md` §6.2 D2 D4 D5 N1 B1–B6 · ไฟล์ไอเดีย `Desktop\EduGen-ideas\06-ฐานข้อมูล.md`
+
+### ภาพรวม: ของเดิมมีปัญหาอะไร รอบนี้ทำอะไร
+
+**ทางเดิม** (ยังอยู่ ไม่ได้แก้ หน้าเว็บตอนนี้ยังเรียก):
+- `/history/...` ประวัติ = แฟ้มเดียวเก็บทุกอย่าง (เนื้อหา สรุป ข้อสอบ ถาม-ตอบ) ใน `users/{uid}/histories/{id}`
+- `/notes/{file_id}` โน้ตแยกที่ `users/{uid}/notes/{file_id}` กุญแจเป็น id ประวัติ หรือชื่อไฟล์/"manual" ก่อนบันทึกครั้งแรก
+- `/bank/questions` `/bank/quizzes` คลัง = 2 แฟ้ม (`bank/questions` `bank/quizzes`) เก็บทั้งรายการในแฟ้มเดียว
+- `/export/quizzes/{id}` ส่งออก PDF
+
+ปัญหาที่รอบนี้แก้ในทางใหม่ (backlog `edugen-post-exam-backlog` + 01 §8):
+- **บั๊ก 3:** ลบประวัติแล้วโน้ตค้าง (`history_service.delete_history_item` ลบแค่แฟ้มประวัติ)
+- **บั๊ก 4 (ส่วนหลังบ้าน):** โหลดรายการประวัติพังแล้วตอบ `[]` (`get_history_list` กลืน error) หน้าเว็บจึงขึ้น "ยังไม่มีประวัติ"
+- ประวัติเห็นแค่ 30 รายการล่าสุด ไม่มีดูเพิ่ม
+- คลัง: ลบชุดแล้วข้อลอยค้าง · ไม่มีทางลบข้อ · รายการทั้งหมดในแฟ้มเดียว (เพดาน 1 MB + เขียนทับกัน) · เลขข้อชนกันได้
+- โน้ตใช้ชื่อไฟล์เป็นกุญแจ (บั๊ก 6) · โน้ตก่อนบันทึกครั้งแรกถูกก๊อปแทนย้าย
+
+**ทางใหม่ (รอบนี้)** ทุกอย่างอยู่ใต้เอกสาร `users/{uid}/documents/{docId}` (รอบ ข) และคลังใหม่ `users/{uid}/bankSets/{setId}/questions/{qId}`
+
+### เจ้าของตกลง
+
+1. **(2026-12-11 ตอนร่าง prompt รอบนี้) ไม่ย้ายข้อมูลระบบเดิม** ข้อมูลใน Firebase ทั้งหมดเป็นข้อมูลทดสอบของเจ้าของเอง (8 บัญชี Google เป็นของเจ้าของทุกบัญชี) → ไม่ทำสคริปต์ย้าย ระบบใหม่ไม่ต้องรองรับเอกสารเก่าที่ไม่มีกล่องก้อน · แก้ 01 §11 เป็น "ไม่ทำ" แล้ว
+2. **(2026-12-11) ลบข้อมูลระบบเดิมได้ทั้งหมด** ใช้ Firebase โปรเจกต์เดิม · ไม่ลบบัญชีล็อกอิน (Firebase Auth) · เก็บเอกสาร 4 ชิ้นใน `test-redesign-b` · ลบจริงหลังเจ้าของตอบ "ลบ" (ดู "ล้างข้อมูลระบบเดิม")
+3. **(2026-12-11) บั๊ก 3 และ 4 แก้เฉพาะทางใหม่** ทางเดิม `/history` `/notes` ไม่แตะ (OpenAPI เดิมไม่เปลี่ยน · แชท 4 ย้ายหน้าเว็บมาทางใหม่แล้วทางเดิมเลิกใช้)
+4. **(2026-12-11) ยังไม่ได้ขึ้น Azure** → ALLOW_DEMO_AUTH เขียนขั้นตอนไว้ใช้ตอน deploy (ดู "ความปลอดภัย")
+5. **(2026-12-11) สคริปต์ลบบัญชีทดสอบกันเอกสาร 4 ชิ้นไว้เสมอ** เว้นแต่สั่ง `--include-kept`
+6. **(2026-12-11) Firestore rules ลองด้วยกุญแจหลังบ้าน** → อ่านแล้วพบว่าปิดหมดอยู่แล้ว ไม่ต้องแก้
+7. ค่าตั้งของระบบจริง (rules · App Settings · ALLOW_DEMO_AUTH) Claude ทำเองได้ตามความเหมาะสม ถ้าเครื่องมีสิทธิ์ · บอกก่อนกดทุกครั้ง · ต้องไม่ทำให้ main พัง
+
+### ไฟล์
+
+| ไฟล์ | ใหม่/แก้ | ทำอะไร |
+|---|---|---|
+| `app/documents/document_service.py` | แก้ | เพิ่ม `list_documents` `list_item` `rename_document` `clean_name` `delete_document` · `DocError` = ชื่อเล่นของ `UploadError` (คลาสเดิมจากรอบ ข ใช้ร่วม) · `public_cover` ส่ง `hasNote` เพิ่ม |
+| `app/documents/routes.py` | แก้ | เพิ่ม `GET ""` (รายการ) · `PATCH /{docId}` · `DELETE /{docId}` · POST/GET เดิมไม่แตะ |
+| `app/documents/models.py` | แก้ | เพิ่ม `QuizStatsOut` `DocumentListItem` `DocumentListOut` `DocumentRenamed` |
+| `app/db/documents.py` | แก้ | เพิ่ม `LIST_FIELDS` `BadCursor` `list_covers()` `delete_document()` |
+| `app/history/doc_note.py` | ใหม่ | โน้ตแบบใหม่ `get_note` / `save_note` + `NoteError` |
+| `app/history/routes.py` | แก้ | `router` เดิม (`/history`) ไม่แตะ · เพิ่ม `doc_router` (`GET` / `PUT /{docId}/note`) |
+| `app/history/models.py` | แก้ | เพิ่ม `DocNoteIn` `DocNoteOut` (ของเดิมไม่แตะ) |
+| `app/bank/sets_service.py` | ใหม่ | คลังแบบใหม่ทั้งหมด (ชุด ข้อ กันซ้ำ เก็บจากผลสอบ ตัวนับ เตรียมส่งออก) + `BankError` |
+| `app/bank/routes.py` | แก้ | `router` เดิมไม่แตะ · เพิ่ม `sets_router` 8 คำสั่ง |
+| `app/bank/models.py` | แก้ | เพิ่ม `BankSetOut` `BankSetListOut` `BankSourceOut` `BankQuestionOut` `BankSetQuestionsOut` |
+| `app/bank/export.py` | แก้ | แยกส่วนสร้าง PDF + ชื่อไฟล์ออกเป็น `_pdf_response(title, raw_name, bundle, opts)` ให้ทางเดิมกับทางใหม่ใช้ร่วม (ทางเดิมผลเหมือนเดิม ตรวจแล้ว) · เพิ่ม `POST /sets/{setId}` |
+| `app/main.py` | แก้ 2 บรรทัด | `include_router(bank.sets_router, prefix="/bank")` · `include_router(history.doc_router, prefix="/documents", tags=["notes"])` |
+| `app/shared/config.py` | แก้ | `on_azure()` `demo_auth_allowed()` · บน Azure ปิด ALLOW_DEMO_AUTH เสมอ |
+| `tools/firestore_cleanup.py` | ใหม่ | สคริปต์ล้างข้อมูล 2 คำสั่ง (`old-data` / `test-users`) ค่าเริ่มต้นนับอย่างเดียว |
+| `tests/fake_firestore.py` | แก้ | เพิ่ม `Query.select` / `start_after` / `where("==")` (รับ `FieldFilter` ได้) · `FakeFirestore.recursive_delete` · `DocRef.collections()` · `CollRef.list_documents()` / `.id` · `CollRef.where` / `.select` |
+| `tests/conftest.py` | แก้ | ตัดตัวต่อ Firestore จริงทุกเทสต์ (ดู "ปัญหาที่เจอ" ข้อ 1) |
+| `tests/test_documents_manage.py` | ใหม่ | 28 เทสต์ รายการ / เปลี่ยนชื่อ / ลบ / โน้ต |
+| `tests/test_bank_sets.py` | ใหม่ | 28 เทสต์ คลังใหม่ + ส่งออก + หัวไฟล์ทางเดิม |
+| `tests/test_firestore_cleanup.py` | ใหม่ | 5 เทสต์ สคริปต์ล้างข้อมูล |
+| `tests/test_demo_auth_guard.py` | ใหม่ | 2 เทสต์ ตัวปิดโหมด demo บน Azure |
+| `docs/redesign/01-db-design.md` | แก้ | §6.1 ช่อง `hasNote` · §6.9 ช่อง `docCounts` `manualCount` · §6.10 `source.qid` · §11 "ไม่ทำ" + ผลการลบ · §12 ปิดเรื่องโน้ต/ข้อกำพร้า |
+
+### รายการเอกสาร (D2) `GET /documents?cursor=`
+
+- `db.list_covers(uid, limit, cursor)`: `documents.select(LIST_FIELDS).order_by("updatedAt", DESCENDING)` · มี cursor → อ่านปกของ cursor แล้ว `start_after(snapshot)` · อ่าน `limit + 1` แฟ้มเพื่อรู้ว่ายังมีต่อไหม
+- `LIST_FIELDS` = ช่องเบา: `fileName sourceType status pageCount topicCount summaryState quizStats qaCount hasNote createdAt updatedAt` (ไม่อ่าน `chunking` `textHash` `aiRaw` · เทสต์ยืนยัน)
+- ทีละ `PAGE_SIZE = 30` · `nextCursor` = `docId` ของแถวสุดท้ายถ้ายังมีต่อ ไม่งั้น `null` (มีพอดี 30 = `null`)
+- แสดงทั้ง `draft` และ `active` (02 §5.4 มีป้าย "ยังไม่ได้ใช้") · ไม่ต้องกรองในโค้ด
+- แต่ละแถว (`list_item`): `{docId, fileName, sourceType, status, pageCount, topicCount, summaryState, quizStats {questionCount, submitCount, lastScore, lastTotal}, qaCount, hasNote, createdAt, updatedAt}` · ช่องที่ไม่มีให้ค่าว่างที่ใช้ได้ (กฎ 19)
+- **บั๊ก 4:** อ่านพังทุกแบบ = `list_failed` 500 + log `[DOC]` (ไม่คืนรายการว่าง) · ว่างจริง = `{"items": [], "nextCursor": null}` 200
+- cursor ชี้เอกสารที่ไม่มีแล้ว (เช่น ถูกลบระหว่างกดดูเพิ่ม) = `bad_cursor` 400 → หน้าเว็บโหลดรายการใหม่ตั้งแต่ต้น
+- Firestore จริง: `select` + `order_by` + `start_after` ใช้ได้โดยไม่ต้องสร้างดัชนีเพิ่ม (ดัชนีช่องเดียวมีให้อยู่แล้ว) · ลองแบ่งหน้า 2 + 1 แล้วได้ครบไม่ซ้ำ
+
+### เปลี่ยนชื่อ (D4) `PATCH /documents/{docId}` `{"fileName": "..."}`
+
+- ตัดช่องว่างหัวท้าย · ว่าง / ไม่ใช่ข้อความ = `name_empty` 400 · เกิน 200 ตัวอักษร (`NAME_MAX_CHARS`) = `name_too_long` 400 · body ไม่มีช่อง `fileName` = `bad_request` 400
+- อ่าน-เขียนใน transaction (ไม่มีปก = `not_found` 404 และไม่สร้างแฟ้มเปล่า) · เปลี่ยนแค่ `fileName` **ไม่ขยับ `updatedAt`** (01 §7 ลำดับในรายการไม่เปลี่ยน)
+- ตอบ `{docId, fileName}`
+- ชื่อที่เปลี่ยนไม่ไปแก้ `source.fileName` ของข้อที่เก็บลงคลังแล้ว (ข้อในคลังจำชื่อตอนที่เก็บ)
+
+### ลบเอกสาร (D5) `DELETE /documents/{docId}`
+
+- อ่านปกก่อน (ไม่มี = `not_found` 404) แล้ว `db.recursive_delete(ปกแฟ้ม)` = ลบปก + `parts` + `chunks` + `slots/summary` `slots/quiz` `slots/note` + `qa` ทั้งหมด (กฎ 7 · ไม่ลบเองทีละแฟ้ม)
+- **บั๊ก 3:** โน้ตอยู่ใต้เอกสาร (`slots/note`) จึงหายไปด้วย · เทสต์ยืนยันว่าหลังลบไม่เหลืออะไรใต้ `documents/{docId}` และเอกสารอื่นไม่โดน
+- **ข้อที่เก็บลงคลังไม่หาย** (อยู่ที่ `bankSets` ไม่ได้อยู่ใต้เอกสาร) · ยังโชว์ชื่อเอกสารได้ + `sourceDeleted = true`
+- ลบพัง = `delete_failed` 500 · กดลบซ้ำได้ถ้าปกยังอยู่ · `recursive_delete` ไม่ใช่ "ลบหมดหรือไม่ลบเลย" ถ้าพังกลางทางอาจเหลือของบางส่วน และถ้าปกถูกลบไปแล้ว ส่วนที่ค้างจะมองไม่เห็นในหน้าเว็บ (ยอมรับแบบเดียวกับ "ลบระหว่างงานกำลังทำ" ของ 01 §0 · ไม่เจอจริง)
+- ลบระหว่างงานสรุป/ข้อสอบยังทำ → ไม่กัน (เจ้าของยอมรับไว้ 01 §0) งานที่เสร็จทีหลังอาจเขียนช่องค้างใต้เอกสารที่ลบแล้ว
+- Firestore จริง: ลบเอกสารข้อความพิมพ์เอง 4 แฟ้ม 0.28 วิ · หลังลบ `collections()` ว่าง
+- ตอบ `{ok: true, docId}`
+
+### โน้ต (N1) `GET` / `PUT /documents/{docId}/note`
+
+- ที่เก็บ `documents/{docId}/slots/note = {content, updatedAt}` (01 §6.7)
+- GET: ไม่มีปก = `not_found` 404 · ยังไม่เคยเขียน = `{content: "", updatedAt: null}` (กฎ 19) · อ่านพัง = `load_failed` 500 (ไม่คืนโน้ตว่าง ไม่งั้นหน้าเว็บบันทึกโน้ตว่างทับของจริงได้)
+- PUT `{"content": "..."}`: ไม่ใช่ข้อความ / ไม่มีช่อง = `bad_request` 400 · เกิน 200,000 ตัวอักษร (`NOTE_MAX_CHARS` · กฎ 10) = `note_too_long` 413 · ไม่มีปก = `not_found` 404 และไม่สร้างโน้ตลอย
+- **เก็บตามที่พิมพ์ ไม่ตัดช่องว่าง** (ทางเดิม `.strip()` · แบบใหม่ไม่ตัด เพราะหน้าเว็บบันทึกเองขณะพิมพ์ ถ้าตัดแล้วส่งกลับ ช่องว่าง/บรรทัดท้ายที่เพิ่งพิมพ์จะหาย)
+- ใน transaction เดียว: อ่านปก → เขียนโน้ต (`updatedAt` = เวลาเซิร์ฟเวอร์) → ปก `hasNote = content.strip() != ""` และ `status` draft → active · **ไม่ขยับ `updatedAt` ของปก** (01 §7)
+- เสร็จแล้วอ่านโน้ตกลับมาตอบ (ได้ `updatedAt` จริงไว้โชว์ "บันทึกแล้ว 14:32")
+- หลังบ้านไม่กันการบันทึกซ้อน: บันทึกทีหลังชนะ (หน้าเว็บหน่วงเวลาแบบเดิม 1.2 วิ)
+
+### คลังแบบใหม่ (B1–B6)
+
+**ที่เก็บ** (01 §6.9–6.10 + ช่องที่รอบนี้เพิ่ม):
+- `bankSets/{setId}` = `{title, questionCount, nextOrder, docCounts {docId: จำนวนข้อ}, manualCount, createdAt, updatedAt, legacyId: null}`
+- `bankSets/{setId}/questions/{qId}` = `{type, question, choices, answer, explain, topic: "", order, source, mode, base, createdAt, updatedAt, legacyId: null}`
+- `source` = `{docId, fileName, qid, pages}` (เก็บจากผลสอบ) หรือ `null` (เพิ่มเอง) · `qid` ไว้เช็กว่าข้อนี้อยู่ในชุดแล้วไหม · `pages` เก็บไว้ แต่ API ไม่ส่ง (02 §5.10 ไม่โชว์หน้า)
+- `docCounts` / `manualCount` คือตัวนับสำหรับ "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ" (02 §5.10) · อัปเดตใน transaction เดียวกับเพิ่ม/ลบข้อ · เอกสารเหลือ 0 ข้อ = เอากุญแจออก · `docCount` ที่ API ส่ง = จำนวนกุญแจ
+
+**กติกา**
+- **กันข้อซ้ำในชุดแบบเดิม** (01 §9 ข้อ 22): เทียบโจทย์กับทุกข้อในชุดด้วย `same_question(…, NEAR_DUP_THRESHOLD = 0.80)` ตัวเดียวกับคลังเดิม + ข้อจาก `docId`+`qid` เดียวกัน = ซ้ำ · ซ้ำ = `duplicate` 409 ไม่เขียนอะไร · **กันแค่ในชุด** ชุดอื่นเพิ่มข้อเดียวกันได้ (เหมือนเดิม)
+- เพิ่มข้อ = ต่อท้ายชุด `order = nextOrder` แล้ว `nextOrder + 1` · ลบข้อแล้วลำดับไม่ถูกใช้ซ้ำ
+- เช็กซ้ำอ่านข้อในชุดนอก transaction แล้วค่อยเขียนใน transaction (อ่านชุด → เขียนข้อ + ตัวนับ) · เพิ่มข้อเดียวกันพร้อมกันเป๊ะ 2 ครั้งอาจผ่านทั้งคู่ (หน้าเว็บกดทีละครั้ง ยอมรับ · Claude ตัดสิน)
+- ข้อเพิ่มเอง (`clean_question`): `type` = mcq / tf · มีโจทย์ (≤ 5,000) · ปรนัย **ตัวเลือก 2–6** ที่ไม่ว่าง (02 §5.10 · ทางเดิมบังคับ 4–6) แต่ละตัว ≤ 1,000 · เฉลยต้องเป็นตัวอักษรของตัวเลือกที่มี (ก–ฉ) · ถูก/ผิด เฉลย true/false (รับ จริง/เท็จ แปลงให้ แบบทางเดิม) · คำอธิบายไม่บังคับ (≤ 5,000) · ผิด = `bad_question` 400 พร้อมข้อความไทยบอกช่องที่ผิด
+- **เก็บจากผลสอบ (B5)** `{docId, qid}`: อ่านปก (ไม่มี = `not_found` 404) → `slots/quiz` → หาข้อตาม `qid` (ไม่มี = `question_not_found` 404) → ก๊อป `type question choices answer explain mode base` ตามที่เก็บ (**หลังสลับแล้ว = ตรงกับที่จอแสดง** เฉลยจึงชี้ตัวเลือกถูก) · ไม่ก๊อป `userAnswer` `lockedAt` `sourceChunk` `difficulty`
+- ชุดไม่มี = `set_not_found` 404 · ข้อไม่มี = `question_not_found` 404 · ฐานข้อมูลพัง = `save_failed` 500 · อ่านรายการพัง = `list_failed` 500 (ไม่คืนว่าง)
+- ลบชุด = `recursive_delete` ชุด → ข้อในชุดหายด้วย (01 §6.10 · หน้าเว็บต้องเตือน B3)
+- แก้ข้อ (B6): ใช้ `clean_question` เดียวกัน · เปลี่ยนแค่ `type question choices answer explain` · `source mode base order` คงเดิม · ไม่เช็กซ้ำตอนแก้ (เหมือนทางเดิม)
+- `sourceDeleted`: ตอนอ่านข้อในชุด อ่านปกของ `source.docId` ที่ไม่ซ้ำ (ปกติ 1–3 ครั้ง) ไม่มีแล้ว = `true` → หน้าเว็บโชว์ "จาก … (ลบเอกสารแล้ว)"
+- ไม่มีเพดานจำนวนชุด/จำนวนข้อต่อชุด (ทางเดิมก็ไม่มี · 1 ข้อ = 1 แฟ้มจึงไม่ชนเพดาน 1 MB)
+
+**ส่งออก PDF (B6)** `POST /export/sets/{setId}` `{showAnswers}`
+- ตัวสร้าง PDF ตัวเดิม (`_render_pdf_quiz` ฟอนต์ THSarabunNew ตัวเลือกปรนัย ก. ข. … ถูก/ผิด = จริง/เท็จ เฉลยหน้าสุดท้าย) · ข้อเรียงตาม `order`
+- ชื่อไฟล์แบบเดิม: `ชื่อชุด.pdf` / `ชื่อชุด (เฉลย).pdf` ใน `filename*=UTF-8''…` + ชื่อสำรอง ASCII ใน `filename="…"` (ตัวไทยกลายเป็น `_`) · **บั๊ก 1 อยู่หน้าเว็บ** (`useBank.ts:16` อ่าน `filename=` ก่อน) แชท 4 ต้องอ่าน `filename*=` ก่อน
+- ชุดว่าง = `set_empty` 400 · ชุดไม่มี = `set_not_found` 404
+- ทางเดิม `/export/quizzes/{id}` ใช้ `_pdf_response` ตัวเดียวกัน: Claude เทียบกับไฟล์ `export.py` ของ HEAD (74e7b5a) 10 กรณี (ชื่ออังกฤษมีช่องว่าง · ไทยลงท้าย .PDF · ชื่อว่าง · ช่องว่างหัวท้าย · `None` × มี/ไม่มีเฉลย) หัว `Content-Disposition` ตรงกันทุกตัว และขนาด PDF เท่ากันทุกกรณี · มีเทสต์ `test_old_export_route_header_unchanged`
+
+**ปุ่ม "เก็บลงคลัง" (02 §5.7 ป๊อปอัปที่ชุดที่มีข้อนี้แล้วกดไม่ได้):** `GET /bank/sets?docId=…&qid=…` → แต่ละชุดมี `hasQuestion` · หาด้วย `questions.where("source.qid", "==", qid)` ต่อชุด แล้วเช็ก `docId` (Firestore จริงใช้ได้โดยไม่ต้องสร้างดัชนี) · เช็กเฉพาะ "ข้อเดียวกันจากข้อสอบเดียวกัน" ไม่เทียบโจทย์คล้าย → ข้อที่โจทย์คล้ายแต่มาคนละทาง กดได้แล้วจะได้ `duplicate` 409 ตอนบันทึก (หน้าเว็บบอกใต้ตัวเลือก)
+
+### API ใหม่ทั้งหมดของรอบนี้
+
+error ทุกตัวตอบ `{"detail": {"code": "...", "message": "..."}}` (message ภาษาไทยแสดงได้เลย แต่หน้าเว็บควรแปลงจาก code เอง) · body ที่ไม่ใช่ JSON ได้ 422 แบบมาตรฐานของ FastAPI · ทุกเส้นต้องล็อกอิน (401 ถ้าไม่มี)
+
+| เส้น | ทำอะไร | ตอบ | error |
+|---|---|---|---|
+| `GET /documents?cursor=` | รายการเอกสารทีละ 30 (D2) | `{items: [แถว], nextCursor}` | `bad_cursor` 400 · `list_failed` 500 |
+| `GET /documents/{docId}` | ปกแฟ้ม (รอบ ข) **+ `hasNote`** (D3) | เดิม + `hasNote` | `not_found` 404 |
+| `PATCH /documents/{docId}` | เปลี่ยนชื่อ `{fileName}` (D4) | `{docId, fileName}` | `bad_request` / `name_empty` / `name_too_long` 400 · `not_found` 404 · `save_failed` 500 |
+| `DELETE /documents/{docId}` | ลบทั้งกิ่ง (D5) | `{ok, docId}` | `not_found` 404 · `delete_failed` 500 |
+| `GET /documents/{docId}/note` | โน้ต (N1) | `{content, updatedAt}` | `not_found` 404 · `load_failed` 500 |
+| `PUT /documents/{docId}/note` | บันทึกโน้ต `{content}` (N1) | `{content, updatedAt}` | `bad_request` 400 · `not_found` 404 · `note_too_long` 413 · `save_failed` 500 |
+| `GET /bank/sets?docId=&qid=` | ชุดทั้งหมด เรียงตามเวลาสร้าง (B1) | `{items: [{setId, title, questionCount, docCount, manualCount, createdAt, updatedAt, hasQuestion?}]}` | `list_failed` 500 |
+| `POST /bank/sets` | สร้างชุด `{title}` (ไม่ใส่ = "แบบทดสอบ" เท่าทางเดิม) (B2) | ชุด | `title_too_long` 400 |
+| `PATCH /bank/sets/{setId}` | เปลี่ยนชื่อชุด `{title}` (B2) | ชุด | `title_empty` / `title_too_long` 400 · `set_not_found` 404 |
+| `DELETE /bank/sets/{setId}` | ลบชุด + ข้อในชุด (B2) | `{ok, setId}` | `set_not_found` 404 |
+| `GET /bank/sets/{setId}/questions` | ชุด + ข้อเรียงตาม order (B3) | `{set, items: [{qId, type, question, choices, answer, explain, order, mode, source {docId, fileName} / null, sourceDeleted, createdAt, updatedAt}]}` | `set_not_found` 404 · `list_failed` 500 |
+| `POST /bank/sets/{setId}/questions` | เก็บจากผลสอบ `{docId, qid}` (B5) หรือเพิ่มเอง `{type, question, choices, answer, explain}` (B4) | ข้อที่บันทึก | `bad_request` / `bad_question` 400 · `set_not_found` / `not_found` / `question_not_found` 404 · `duplicate` 409 |
+| `PATCH /bank/sets/{setId}/questions/{qId}` | แก้ข้อ (B6 เดิม) | ข้อ | `bad_question` 400 · `set_not_found` / `question_not_found` 404 |
+| `DELETE /bank/sets/{setId}/questions/{qId}` | ลบข้อ (B4) | `{ok, qId}` | `set_not_found` / `question_not_found` 404 |
+| `POST /export/sets/{setId}` | ส่งออก PDF `{showAnswers}` (B6 ของ 02 §6.2) | ไฟล์ PDF | `set_empty` 400 · `set_not_found` 404 |
+
+### ทางเดิมไม่เปลี่ยน: ตรวจยังไง
+
+1. OpenAPI ก่อนแก้ (ถ่ายเก็บตอนเริ่มรอบ) เทียบหลังแก้ ทุก **คำสั่ง** ของทุกเส้นเดิมเหมือนกันทุกไบต์ · กล่องข้อมูลเดิมไม่เปลี่ยน · ที่เพิ่ม: เส้นใหม่ 6 เส้น (`/bank/sets` `/bank/sets/{setId}` `/bank/sets/{setId}/questions` `/bank/sets/{setId}/questions/{qId}` `/documents/{docId}/note` `/export/sets/{setId}`) + คำสั่งใหม่บนเส้นของระบบใหม่ (`GET /documents` · `PATCH`/`DELETE /documents/{docId}`) + กล่องข้อมูล (schema) ใหม่ของรอบนี้
+2. หัวไฟล์ส่งออกทางเดิมเทียบกับโค้ด HEAD (ดูหัวข้อคลัง)
+3. หลังลบข้อมูลเก่า ลองเรียกทางเดิมกับ Firestore จริง: `/history/list` → `[]` · `/bank/quizzes` → `[]` · `/bank/questions` → `[]` · `/notes/x` → โน้ตว่าง · ทุกเส้น 200 (ทำงานได้ แค่ข้อมูลว่าง)
+4. เทสต์เดิมทั้งหมดผ่าน (`test_bank_service.py` ของคลังเดิมยังอยู่)
+
+### ความปลอดภัย (01 §9 ข้อ 21, 23, 28)
+
+**ข้อ 28 Firestore rules: ปิดหมดอยู่แล้ว ไม่ต้องแก้**
+- เช็กก่อนว่าหน้าเว็บอ่าน Firestore ตรงไหม: `frontend/src/lib/firebase.ts` ใช้แค่ `firebase/app` + `firebase/auth` (ล็อกอิน) · ไม่มี `firebase/firestore` ที่ไหนใน `frontend/` → ปิดได้โดยหน้าเว็บไม่พัง
+- อ่าน rules ปัจจุบันด้วยกุญแจหลังบ้าน (Firebase Rules API `releases/cloud.firestore` อ่านอย่างเดียว · Firebase CLI ในเครื่องล็อกอินหมดอายุ): ตั้งไว้ตั้งแต่ 2025-11-12
+  ```
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+  }
+  ```
+- = หน้าเว็บ (และใครก็ตามที่ใช้ API key ฝั่งเว็บ) อ่าน/เขียนฐานข้อมูลตรงไม่ได้เลย · หลังบ้านใช้สิทธิ์ผู้ดูแล (Admin SDK) ไม่โดนกฎนี้ · ไม่ได้เปลี่ยนอะไร
+- ถ้าวันหน้าต้องเช็กอีก: Firebase Console → Firestore Database → Rules
+
+**ข้อ 21 ALLOW_DEMO_AUTH ปิดบนเซิร์ฟเวอร์จริง**
+- ตอนนี้ยังไม่ได้ขึ้น Azure (เจ้าของยืนยัน 2026-12-11) · `.env` ในเครื่องไม่มีบรรทัดนี้ = ค่าเริ่มต้น false
+- **โค้ด (ใหม่):** `config.demo_auth_allowed(env)` ถ้ามี `WEBSITE_SITE_NAME` (Azure App Service ตั้งให้ทุกแอปเอง) → ปิดเสมอแม้ตั้ง true + พิมพ์คำเตือนลง log · ในเครื่องทำงานเหมือนเดิม · เทสต์ `test_demo_auth_guard.py`
+- **ขั้นตอนตอน deploy หลังบ้านครั้งแรก (เจ้าของกด · เครื่องนี้ไม่มีคำสั่ง `az`):**
+  1. Azure Portal → App Service ของหลังบ้าน → Settings → Environment variables (หรือ Configuration → Application settings)
+  2. ไม่ต้องใส่ `ALLOW_DEMO_AUTH` เลย (ไม่มี = false) · ถ้ามีอยู่ ตั้งเป็น `false`
+  3. ใส่ `AI_MODEL=gpt-6-luna` (รอบ ก2) · `FIREBASE_PROJECT_ID` · `FRONTEND_ORIGINS` = URL หน้าเว็บ
+  4. กุญแจ Firestore ไม่อัปไฟล์ `service-account.json` ขึ้น git/เครื่อง (ข้อ 28) · ใส่เป็น app setting แล้วชี้ `GOOGLE_APPLICATION_CREDENTIALS` (วิธีที่เลือกตอน deploy · ดู `docs/azure/app-service.md`)
+  5. หน้าเว็บ (App Service ของ frontend): `NEXT_PUBLIC_ALLOW_DEMO_AUTH` ไม่ใส่ หรือ `false` (`.env.example` ตั้ง true ไว้สำหรับเครื่องตัวเอง)
+  6. หลัง deploy ลองเรียก `GET /documents` โดยไม่มี token ใส่แค่ header `X-User-Id: test-x` ต้องได้ 401 (ถ้าได้ 200 = โหมด demo ยังเปิด) · ถ้าเผลอตั้ง true ไว้ log จะมีคำเตือนของ `demo_auth_allowed` และระบบปิดให้เอง
+  7. Firestore อยู่ `asia-southeast1` → สร้าง App Service ภูมิภาค Southeast Asia (ข้อ 29)
+
+**ข้อ 23 สคริปต์ลบข้อมูลบัญชีทดสอบ `users/test-*`:** `tools/firestore_cleanup.py test-users` (ดูหัวข้อถัดไป) · กันเอกสาร 4 ชิ้นเสมอ
+
+### สคริปต์ล้างข้อมูล `tools/firestore_cleanup.py`
+
+ใช้ (จากโฟลเดอร์โปรเจกต์ · ต้อง `PYTHONIOENCODING=utf-8`):
+```
+.venv/Scripts/python.exe tools/firestore_cleanup.py old-data                         # นับอย่างเดียว
+.venv/Scripts/python.exe tools/firestore_cleanup.py old-data --delete --confirm ลบ    # ลบจริง แล้วนับซ้ำ
+.venv/Scripts/python.exe tools/firestore_cleanup.py test-users                       # นับอย่างเดียว
+.venv/Scripts/python.exe tools/firestore_cleanup.py test-users --uid test-x --delete --confirm ลบ
+```
+- **ค่าเริ่มต้นนับอย่างเดียว** · ลบจริงต้องมีทั้ง `--delete` และ `--confirm ลบ` (ไม่งั้นออกด้วยรหัส 2 ไม่ต่อฐานข้อมูลด้วยซ้ำ)
+- พิมพ์ "จะลบ" (ทีละรายการ + จำนวนแฟ้ม + รวม) และ "ไม่แตะ" · ลบแล้วนับซ้ำทันที (เหลือ 0 = ออกรหัส 0)
+- บัญชีจริงโชว์แค่ 6 ตัวแรกของ uid · ไม่พิมพ์อีเมล
+- นับแบบ `select([])` (อ่านแค่ id) · กล่องที่รู้ว่าไม่มีกล่องย่อย (`LEAF`) ไม่ไล่ลงไป
+- ลบด้วย `recursive_delete` (กล่อง / เอกสารทั้งกิ่ง) · แฟ้มข้อมูลบัญชีลบแค่ตัวแฟ้ม (`ref.delete()`)
+- `old-data`: ทุกบัญชี `histories` `notes` `bank` · `summaries` ทุกบัญชียกเว้น `test-redesign-b` (`KEEP_SUMMARY_UIDS` · เป็นบันทึกของระบบใหม่ ไม่อยู่ในรายการของเจ้าของ) · แฟ้ม `users/{uid}` ของบัญชีที่ uid ไม่ขึ้นต้น `test-` · เอกสารใน `test-redesign-b` ที่ไม่อยู่ใน `KEEP_DOCS` · ที่เหลือ (documents / bankSets ของบัญชีจริง · กล่องที่ไม่รู้จัก) แค่รายงาน
+- `test-users`: ทุกอย่างใต้ `users/test-*` (หรือ `--uid` ที่ต้องขึ้นต้น `test-` ไม่งั้น error) ยกเว้นเอกสารใน `KEEP_DOCS` · `--include-kept` = ลบเอกสารที่เก็บไว้ด้วย
+- `KEEP_DOCS` = 4 ชิ้นใน `test-redesign-b` (bio `UDtX4aiko75EcN4Ea6cE` · automata `kKkqYP5XuCZ1hfzFZEg2` · math_m1 `iyraTcLUpcQK63M7U4JL` · astronomy `qGlsZTCjYW8sJqR0VW6K`) · เลิกใช้เอกสารพวกนี้เมื่อไหร่ แก้รายการในไฟล์
+- ไม่แตะ Firebase Auth (บัญชีล็อกอิน) เลย
+
+### ล้างข้อมูลระบบเดิม (ทำแล้ว 2026-12-11 หลังเจ้าของตอบ "ลบ")
+
+นับก่อนลบ (`old-data` นับอย่างเดียว) เทียบกับรายการที่เจ้าของนับไว้ตอนร่าง prompt:
+
+| รายการ | เจ้าของนับไว้ | นับรอบ ฉ | หมายเหตุ |
+|---|---|---|---|
+| `histories` 8 บัญชี | 54 | 54 | |
+| `notes` | 155 | 155 | |
+| `bank` | 14 แฟ้ม | 14 | |
+| `summaries` 8 บัญชี | 44 | 44 | |
+| แฟ้มข้อมูลบัญชี `users/{uid}` | 8 | 8 | |
+| `test-user` summaries | 456 | **504** | +48 = pytest เขียนเองวันนี้ (ปัญหาที่เจอ ข้อ 1) |
+| `test-redesign-c` summaries | 1 | 1 | |
+| `test-redesign-b` เอกสาร AI ปลอม | 7 ชิ้น | 7 ชิ้น (98 แฟ้ม) | |
+| **รวม** | | **878 แฟ้ม 46 รายการ** | |
+
+- ไม่แตะ: เอกสาร 4 ชิ้น (bio 12 · automata 16 · math_m1 9 · astronomy 4 แฟ้ม) + `test-redesign-b/summaries` 4 แฟ้ม
+- ลบจริง → นับซ้ำ: จะลบ **0 แฟ้ม** · ไม่แตะเหมือนเดิมครบ
+- หลังลบเช็ก: อ่านเอกสาร 4 ชิ้นกลับได้ครบ (ปก + กล่องก้อน + เนื้อหาเต็ม): bio 5 ก้อน 22,365 ตัวอักษร · automata 9 ก้อน 183,101 · math_m1 5 ก้อน 13,786 · astronomy 1 ก้อน 2,119 · `GET /documents` ของ `test-redesign-b` = 4 ชิ้น · ทางเดิมตอบว่างทุกเส้น (ดูหัวข้อทางเดิม)
+- บัญชี Google ที่ล็อกอินใหม่ จะได้แฟ้ม `users/{uid}` (อีเมล ชื่อ lastSeenAt) กลับมาเองจาก `save_user_profile` · เป็นปกติ
+
+### Claude ตัดสินเอง (เจ้าของตรวจ/เปลี่ยนได้)
+
+1. ช่องใหม่บนปก **`hasNote`** (02 D3 ขอ "มีโน้ตไหม" ในหัวเอกสาร ไม่งั้นต้องอ่านโน้ตทุกครั้งที่เปิดเอกสาร) · เพิ่มใน 01 §6.1 แล้ว
+2. ช่องใหม่บนชุด **`docCounts` `manualCount`** (02 §5.10 "จาก N เอกสาร และเพิ่มเอง M ข้อ" · 02 บอกว่าไม่บังคับ แต่ทำได้ถูก ไม่ต้องอ่านทุกข้อ) · เพิ่มใน 01 §6.9 แล้ว
+3. `source.qid` ในข้อของคลัง (ไว้เช็ก `hasQuestion` และกันเก็บข้อเดิมซ้ำ)
+4. ชื่อเอกสาร / ชื่อชุด ≤ 200 ตัวอักษร · โจทย์ ≤ 5,000 · ตัวเลือก ≤ 1,000 · คำอธิบาย ≤ 5,000
+5. ตัวเลือกปรนัยของข้อเพิ่มเอง 2–6 ตาม 02 (ทางเดิม 4–6)
+6. สร้างชุดไม่ใส่ชื่อ = "แบบทดสอบ" (เท่าทางเดิม) · เปลี่ยนชื่อชุดเป็นว่าง = error
+7. ชุดเรียงตามเวลาสร้าง (เท่าทางเดิม) · รายการเอกสารเรียงตาม `updatedAt` (01 §7)
+8. โน้ตไม่ตัดช่องว่าง (ทางเดิมตัด)
+9. cursor = `docId` ตัวสุดท้าย (ไม่ต้องเข้ารหัส · ผู้ใช้เห็นได้ไม่เป็นไร เพราะอ่านได้แค่เอกสารของตัวเอง)
+10. เช็กซ้ำตอนเพิ่มข้อลงคลังอยู่นอก transaction (ดูกติกาคลัง)
+11. `hasQuestion` เช็กแค่ `docId`+`qid` ไม่เทียบโจทย์คล้าย
+12. บน Azure ปิดโหมด demo ในโค้ดด้วย (นอกจากตั้งค่า) · ใช้ `WEBSITE_SITE_NAME` เป็นตัวบอกว่ารันบน Azure
+13. โน้ตแบบใหม่อยู่ใน `history/` (เรื่องที่ 7 ประวัติ + โน้ต ตามแผนที่โค้ด) · ประตูอยู่ `history/routes.py` `doc_router` แบบรอบ ค–จ
+14. ไม่เก็บ `firestore.rules` ลง git (ไม่มี `firebase.json` · rules อยู่บน Firebase แล้ว · ข้อความอยู่ในบันทึกนี้)
+
+### เทสต์ใหม่ (ฟรี · Firestore ปลอม) 63 เทสต์
+
+`tests/test_documents_manage.py` 28:
+- รายการ: ว่าง = รายการว่าง (ไม่ใช่ error) · 35 ชิ้น → 30 + 5 ตาม cursor เรียง `updatedAt` (เล่มแรกที่ถูกใช้ล่าสุดขึ้นบน) ไม่ซ้ำ ครบ · พอดี 30 ไม่มี cursor · อ่านแค่ช่องเบา · รูปแถวและค่าเริ่มต้น · เห็นแค่ของตัวเอง · **อ่านพัง = `list_failed` (บั๊ก 4)** · cursor หาย = `bad_cursor` · API 200 / 500
+- เปลี่ยนชื่อ: ตัดช่องว่าง ไม่ขยับ `updatedAt` · ชื่อผิด 5 แบบ · ของคนอื่น / ไม่มี = 404 ไม่สร้างแฟ้มเปล่า · API
+- ลบ: **ลบทั้งกิ่งรวมโน้ต (บั๊ก 3)** เอกสารอื่นไม่โดน · ข้อในคลังจากเอกสารนั้นไม่หาย · ไม่มี / ของคนอื่น = 404 · ลบพัง = `delete_failed` · API (ลบแล้ว GET ปก / โน้ต = 404)
+- โน้ต: ว่างก่อนเขียน · เขียนแล้วอ่านกลับตรง ไม่ตัดช่องว่าง `hasNote` `status` active `updatedAt` ปกไม่ขยับ · ล้างโน้ต → `hasNote` false · เพดาน 200,000 พอดีผ่าน เกิน 413 · ไม่ใช่ข้อความ 400 · ไม่มีเอกสาร 404 ไม่สร้างโน้ตลอย · ของคนอื่น 404 · API
+
+`tests/test_bank_sets.py` 28:
+- ชุด: สร้าง (ชื่อเริ่มต้น) · เรียงตามเวลาสร้าง · อ่านพัง = `list_failed` · เปลี่ยนชื่อ · ลบชุด = ลบข้อในชุดเท่านั้น
+- **พฤติกรรมเดิม (01 §9 ข้อ 22):** เพิ่มข้อต่อท้ายชุด (order 1, 2) · **ซ้ำในชุด (ตรง + คล้าย) ถูกปฏิเสธ ไม่เขียน** · ชุดอื่นเพิ่มข้อเดียวกันได้ · ข้อต่างกันเพิ่มได้
+- ข้อเพิ่มเอง: ถูก/ผิด จริง → true · ผิดรูป 7 แบบ · 2 ตัวเลือกผ่าน (ตัดตัวว่าง) · ชุดไม่มี
+- เก็บจากผลสอบ: ก๊อปตามที่จอแสดง (ตัวเลือก + เฉลยหลังสลับ) ไม่ก๊อปคำตอบผู้ใช้/ก้อน · ที่มา + ตัวนับ · เก็บซ้ำ = `duplicate` · `hasQuestion` ถูกชุด · error 3 แบบ · **ลบเอกสารแล้วข้อยังอยู่ + `sourceDeleted`**
+- แก้ข้อคงที่มา/ลำดับ · ลบข้อแล้วตัวนับลด ลำดับใหม่ไม่ซ้ำ
+- API ทั้งเส้น + รูป error · ส่งออก (ชุดว่าง 400 · เรียงตาม order · ชื่อไทยใน `filename*=` · มี/ไม่มีเฉลยชื่อต่างกัน · ชุดไม่มี 404) · **หัวไฟล์ทางเดิมตรงตัวอักษร**
+
+`tests/test_firestore_cleanup.py` 5: นับอย่างเดียวไม่เขียน + รายการตรง · ลบแล้วนับซ้ำว่าง เอกสารที่เก็บ / ของระบบใหม่ของบัญชีจริง / summaries ของ test-redesign-b อยู่ครบ · test-users กันเอกสารที่เก็บ บัญชีจริงไม่โดน · `--uid` + `--include-kept` + ห้าม uid ที่ไม่ใช่ test- · ต้องมี `--confirm ลบ`
+
+`tests/test_demo_auth_guard.py` 2: ในเครื่องตามค่าตั้ง · บน Azure ปิดเสมอ
+
+### เช็กแล้ว
+
+- pytest **427** ผ่าน (เดิม 364 + ใหม่ 63) · check_prompt **6/6** (รอบนี้ไม่แตะ prompt ไหนเลย)
+- OpenAPI ทางเดิมทุกคำสั่งเหมือนเดิมทุกไบต์ (ดูหัวข้อทางเดิม)
+- **Firestore จริง (ฟรี · ไม่เรียก AI)** uid `test-redesign-f` (ข้อความพิมพ์เองสั้น → ทางสำรอง ไม่ถาม AI) + `test-redesign-b` (คลัง):
+  - สร้าง 3 เอกสาร → รายการเรียงถูก · แบ่งหน้า 2 + 1 ด้วย cursor · เปลี่ยนชื่อ · โน้ต (`updatedAt` จริง) · `hasNote` · ลบ 4 แฟ้ม 0.28 วิ ไม่เหลือกล่องย่อย · โน้ตหลังลบ 404
+  - คลัง: สร้างชุด · เก็บข้อจากข้อสอบ bio (ตัวเลือก + เฉลยตรงกับ `slots/quiz`) · เก็บซ้ำ = `duplicate` · `hasQuestion` = true (`where` บนช่องซ้อนใช้ได้ ไม่ต้องสร้างดัชนี) · ส่งออก PDF 83,523 ไบต์ · ลบชุด
+  - เก็บกวาดแล้ว: `test-redesign-f` ว่าง · `test-redesign-b/bankSets` ว่าง
+
+### ปัญหาที่เจอ
+
+1. **(แก้แล้ว) pytest เขียน log ลง Firestore จริง** · อาการ: `test-user/summaries` 456 → 504 ในวันเดียว (log ล่าสุดเวลาตรงกับที่ Claude รัน pytest · `source: document`) · สาเหตุ: `import app.main` ต่อ Firestore จริง (`init_firebase`) · เทสต์สรุป (รอบ ค `test_doc_summary.py` uid `test-user`) เปลี่ยนชั้นเอกสารเป็น Firestore ปลอมแล้ว แต่ `log_user_event` เรียก `firebase.get_firestore_db()` ตรง จึงเขียน log จริงทุกครั้งที่รันเทสต์ (ผิดกฎ 22 ตั้งแต่รอบ ค) · แก้: `tests/conftest.py` fixture autouse ตั้ง `firebase._db = None` + `get_firestore_db → None` ทุกเทสต์ · ยืนยัน: รัน pytest แล้วนับซ้ำได้ 504 เท่าเดิม
+2. **(ข้อจำกัด) ลบพังกลางทาง** `recursive_delete` ไม่ใช่ทั้งหมดหรือไม่มีเลย ถ้าพังกลางทางอาจเหลือของบางส่วน (ดูหัวข้อลบเอกสาร) · ไม่เจอจริง
+3. **(จดไว้) ชื่อไฟล์ส่งออกสำรอง** ชื่อไทยล้วนได้ `filename="_.pdf"` (ทางเดิมก็เป็น) · ชื่อจริงอยู่ใน `filename*=` · เป็นบั๊ก 1 ฝั่งหน้าเว็บ
+
+### ข้อมูลทดสอบใน Firestore หลังรอบนี้
+
+- ทั้งโปรเจกต์เหลือแค่ `users/test-redesign-b` (+ แฟ้มบัญชีที่จะเกิดใหม่เมื่อล็อกอิน): เอกสาร 4 ชิ้น + `summaries` 4 แฟ้ม · ตามปกแฟ้ม: bio ยังไม่สรุป ข้อสอบ 25 ข้อ ถาม-ตอบ 4 · automata สรุปแล้ว ข้อสอบ 15 ถาม-ตอบ 3 · math_m1 สรุปแล้ว ข้อสอบ 10 · astronomy สรุปแล้ว · ยังไม่มีชุดไหนส่งคำตอบ
+- ไม่มีข้อมูลระบบเดิมเหลือ · ไม่มีชุดในคลัง
+
+### ยังไม่ได้ทำ
+
+- deploy Azure (ขั้นตอนอยู่ในหัวข้อความปลอดภัย)
+- ทางเดิม `/history` `/notes` `/bank` `/export/quizzes` `/qa` `/quiz/...` `/summarize` ยังอยู่ (ลบเมื่อแชท 4 ย้ายหน้าเว็บเสร็จ และเจ้าของสั่ง)
+- `lean.md` ยังเขียนถึงประวัติ / โน้ต / คลังแบบเดิม · แก้ตอนเขียนเล่ม
+
+### สิ่งที่แชท 4 ต้องรู้
+
+- **เอกสารของฉัน (5.4):** `GET /documents` → `items` + `nextCursor` · "ดูเพิ่ม" = `GET /documents?cursor=<nextCursor>` ต่อท้ายรายการ · `nextCursor = null` = ซ่อนปุ่ม · `bad_cursor` = โหลดใหม่ตั้งแต่ต้น · **500 `list_failed` = สภาพ "โหลดไม่สำเร็จ" + ลองใหม่ (บั๊ก 4) ห้ามโชว์ "ยังไม่มีเอกสาร"**
+- ป้ายในแถว: `sourceType` `pageCount` `topicCount` ("20 หน้า แบ่งได้ 4 เรื่อง") · `summaryState` · `quizStats` (`submitCount > 0` → "คะแนนล่าสุด lastScore/lastTotal" · `questionCount > 0` และยังไม่ส่ง → "ข้อสอบ N ข้อ ยังไม่ส่ง") · `status = "draft"` → "ยังไม่ได้ใช้" · วันที่ใช้ `updatedAt`
+- ป๊อปอัปลบใช้ตัวเลขจากแถว (`quizStats.questionCount` `qaCount` `hasNote` `summaryState`) ไม่ต้องเรียก API นับ · เตือนว่า "ข้อที่เก็บลงคลังแล้วไม่หาย"
+- เปลี่ยนชื่อ = `PATCH` แล้วแก้ในแถวเลย (ลำดับไม่ขยับ)
+- **โน้ต:** `GET` ตอนเปิดแท็บ · `PUT {content}` หน่วงเวลา 1.2 วิ · ได้ `updatedAt` กลับมาโชว์ "บันทึกแล้ว HH:MM" · พัง = คงข้อความในกล่อง + "ลองบันทึกอีกครั้ง" · ส่ง `content` ตามที่พิมพ์ (หลังบ้านไม่ตัด)
+- `GET /documents/{docId}` มี `hasNote` แล้ว (สถานะแท็บโน้ต)
+- **คลัง:** หน้า bank = `GET /bank/sets` (`docCount` `manualCount` → "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ") · หน้า set = `GET /bank/sets/{setId}/questions` (`source.fileName` + `sourceDeleted` → "(ลบเอกสารแล้ว)" · `source = null` → "เพิ่มเอง")
+- **ปุ่ม "เก็บลงคลัง" ใต้ข้อสอบ:** เปิดป๊อปอัป → `GET /bank/sets?docId=…&qid=…` → ชุดที่ `hasQuestion = true` กดไม่ได้ ("มีข้อนี้ในชุดแล้ว") · กดเก็บ → `POST /bank/sets/{setId}/questions {docId, qid}` · ได้ 409 `duplicate` (โจทย์คล้ายข้อที่มีอยู่) → บอกใต้ตัวเลือก · สร้างชุดใหม่ในป๊อปอัป = `POST /bank/sets` แล้วค่อยเก็บ
+- เพิ่มข้อเอง / แก้ข้อ: ฟอร์มเดียวกัน `{type, question, choices, answer, explain}` · ตัวเลือก 2–6 · `bad_question` มี `message` บอกช่องที่ผิด
+- **คลังเดิมไม่ได้ย้ายมา** (ลบแล้ว) · ตัว id ของชุด/ข้อเป็นข้อความ (เดิมเป็นตัวเลข)
+- ส่งออก = `POST /export/sets/{setId}` `{showAnswers}` · **อ่านชื่อไฟล์จาก `filename*=` ก่อน `filename=` (บั๊ก 1)** · ได้ `set_empty` = ปิดปุ่มส่งออกเมื่อ `questionCount = 0` ได้เลย
+- เลิกเรียก `/history/...` `/notes/...` `/bank/questions|quizzes` `/export/quizzes/...` เมื่อย้ายเสร็จ (ทางเดิมยังอยู่จนเจ้าของสั่งลบ)

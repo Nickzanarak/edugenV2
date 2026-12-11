@@ -256,6 +256,44 @@ def save_chunk_topics(uid: str, doc_id: str, no: int, topics: Dict, db=None) -> 
     box.update({"topics": topics})
 
 
+# ---------------------------------------------------------------- รายการ / ลบ (รอบ ฉ)
+
+# ช่องเบาของรายการเอกสาร (01 §7 "ช่องเบาของแถบประวัติ" + ที่ 02 D2 ขอเพิ่ม)
+LIST_FIELDS = ["fileName", "sourceType", "status", "pageCount", "topicCount", "summaryState",
+               "quizStats", "qaCount", "hasNote", "createdAt", "updatedAt"]
+
+
+class BadCursor(Exception):
+    """cursor ชี้เอกสารที่ไม่มีแล้ว (เช่น ถูกลบระหว่างกดดูเพิ่ม)"""
+
+
+def list_covers(uid: str, limit: int, cursor: Optional[str] = None, db=None):
+    """ปกแฟ้มทีละหน้า เรียง updatedAt ใหม่ → เก่า อ่านแค่ช่องเบา (select)
+
+    คืน (รายการ [(docId, dict)], nextCursor) · nextCursor = docId ของตัวสุดท้าย ถ้ายังมีต่อ ไม่งั้น None
+    อ่านพัง = โยน error ต่อ (ห้ามคืนรายการว่าง · กฎ 20 / บั๊ก 4)
+    """
+    db = db or _get_db()
+    coll = db.collection("users").document(uid).collection("documents")
+    query = coll.select(LIST_FIELDS).order_by("updatedAt", direction="DESCENDING")
+    if cursor:
+        snap = _doc_ref(db, uid, cursor).get()
+        if not snap.exists:
+            raise BadCursor(cursor)
+        query = query.start_after(snap)
+    snaps = list(query.limit(limit + 1).stream())   # อ่านเกิน 1 ไว้รู้ว่ายังมีต่อไหม
+    items = [(s.id, s.to_dict()) for s in snaps[:limit]]
+    next_cursor = items[-1][0] if len(snaps) > limit and items else None
+    return items, next_cursor
+
+
+def delete_document(uid: str, doc_id: str, db=None) -> int:
+    """ลบปกแฟ้ม + ทุกอย่างข้างใต้ (parts chunks slots/* qa) ด้วย recursive_delete (กฎ 7)
+    ข้อที่เก็บลงคลังอยู่ที่ bankSets ไม่ได้อยู่ใต้เอกสาร จึงไม่หาย · คืนจำนวนแฟ้มที่ลบ"""
+    db = db or _get_db()
+    return db.recursive_delete(_doc_ref(db, uid, doc_id))
+
+
 def read_chunks(uid: str, doc_id: str, cover: Optional[Dict] = None, db=None) -> List[Dict]:
     """อ่านกล่องก้อนทุกกล่อง (แค่ chunkCount กล่อง) คืน dict ที่มี text เป็นข้อความปกติเสมอ"""
     db = db or _get_db()

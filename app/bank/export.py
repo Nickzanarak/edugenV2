@@ -9,6 +9,7 @@ from typing import List, Dict, Any
 from app.shared.security import get_current_user
 from app.bank.bank_service import _read_list
 from app.bank.models import ExportOpts
+from app.bank import sets_service as sets
 
 try:
     from reportlab.lib.pagesizes import A4
@@ -126,8 +127,13 @@ def export_quiz_pdf(quiz_id: int, opts: ExportOpts = Body(...), uid: str = Depen
     # จึงแจ้งกลับไปให้ชัดตั้งแต่ต้น
     if not bundle:
         raise HTTPException(400, "ชุดนี้ยังไม่มีข้อสอบ")
-    pdf_bytes = _render_pdf_quiz(qz.get("title", "แบบทดสอบ"), bundle, opts)
-    raw_name = (qz.get("title", "quiz") or "quiz").strip()
+    return _pdf_response(qz.get("title", "แบบทดสอบ"), (qz.get("title", "quiz") or "quiz"), bundle, opts)
+
+
+def _pdf_response(title: str, raw_name: str, bundle: List[Dict[str, Any]], opts: ExportOpts):
+    """สร้าง PDF + ชื่อไฟล์ (ใช้ร่วมทางเดิม /export/quizzes และทางใหม่ /export/sets · รอบ ฉ แยกออกมา ผลเดิม)"""
+    pdf_bytes = _render_pdf_quiz(title, bundle, opts)
+    raw_name = raw_name.strip()
     base_no_pdf = re.sub(r"\.pdf$", "", raw_name, flags=re.IGNORECASE)
     # แยกชื่อไฟล์ให้ชัด ครูมักดาวน์โหลดทั้งสองแบบ ถ้าชื่อซ้ำจะทับกันในเครื่อง
     if opts.showAnswers:
@@ -141,3 +147,13 @@ def export_quiz_pdf(quiz_id: int, opts: ExportOpts = Body(...), uid: str = Depen
         media_type="application/pdf",
         headers={"Content-Disposition": content_disp},
     )
+
+
+@router.post("/sets/{setId}")
+def export_set_pdf(setId: str, opts: ExportOpts = Body(...), uid: str = Depends(get_current_user)):
+    """ส่งออกชุดในคลังแบบใหม่ (รอบ ฉ · 02 B6) · ชื่อไฟล์ไทยอยู่ใน filename*= (หน้าเว็บต้องอ่านตัวนี้ก่อน = บั๊ก 1)"""
+    try:
+        title, bundle = sets.export_bundle(uid, setId)
+    except sets.BankError as e:
+        raise HTTPException(e.status, {"code": e.code, "message": e.message})
+    return _pdf_response(title, title, bundle, opts)

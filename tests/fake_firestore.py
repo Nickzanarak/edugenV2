@@ -5,6 +5,9 @@
 - 1 แฟ้มไม่เกิน 1 MiB (1,048,576 ไบต์)
 - 1 batch ไม่เกิน 10 MiB และไม่เกิน 500 คำสั่ง
 
+รอบ ฉ เพิ่ม: Query.select / start_after / where · recursive_delete · DocRef.collections ·
+CollRef.list_documents (สคริปต์ล้างข้อมูลใช้)
+
 transaction (รอบ ค): ใช้คู่กับ fake_transactional แทน firestore.transactional
 - ทำทีละ transaction (ล็อกทั้งฐาน) เหมือนของจริงที่กันงานชนกัน
 - ต้องอ่านก่อนเขียน (ของจริงห้ามอ่านหลังเขียนใน transaction เดียวกัน)
@@ -115,11 +118,18 @@ class DocRef:
     def delete(self):
         self._store.docs.pop(self.path, None)
 
+    def collections(self):
+        """กล่องย่อยที่มีแฟ้มอยู่ข้างใต้ (แบบของจริง: กล่องว่างไม่นับ)"""
+        n = len(self.path)
+        names = sorted({p[n] for p in self._store.docs if len(p) > n + 1 and p[:n] == self.path})
+        return [CollRef(self._store, self.path + (name,)) for name in names]
+
 
 class CollRef:
     def __init__(self, store, path):
         self._store = store
         self.path = path
+        self.id = path[-1]
 
     def document(self, doc_id=None):
         return DocRef(self._store, self.path + (doc_id or uuid.uuid4().hex[:20],))
@@ -133,36 +143,99 @@ class CollRef:
     def get(self):
         return list(self.stream())
 
+    def list_documents(self):
+        """ทุก id ในกล่องนี้ รวมแฟ้มที่ไม่มีตัวแต่มีของข้างใต้ (แบบของจริง)"""
+        n = len(self.path)
+        ids = sorted({p[n] for p in self._store.docs if len(p) > n and p[:n] == self.path})
+        return [DocRef(self._store, self.path + (i,)) for i in ids]
+
     def order_by(self, field, direction="ASCENDING"):
         return Query(self, [(field, direction)])
 
     def limit(self, n):
         return Query(self, [], n)
 
+    def where(self, field=None, op=None, value=None, *, filter=None):
+        return Query(self, []).where(field, op, value, filter=filter)
+
+    def select(self, fields):
+        return Query(self, []).select(fields)
+
+
+def _field(data, path):
+    """อ่านช่องแบบมีจุด เช่น "source.qid" · ไม่มี = _MISSING"""
+    cur = data
+    for k in path.split("."):
+        if not isinstance(cur, dict) or k not in cur:
+            return _MISSING
+        cur = cur[k]
+    return cur
+
+
+_MISSING = object()
+
 
 class Query:
-    """order_by / limit (รอบ จ อ่านถาม-ตอบล่าสุด) · แฟ้มที่ไม่มีช่องที่ใช้เรียงถูกตัดออก เหมือนของจริง (กฎ 16)"""
+    """order_by / limit (รอบ จ) · select / start_after / where "==" (รอบ ฉ)
+    แฟ้มที่ไม่มีช่องที่ใช้เรียงถูกตัดออก เหมือนของจริง (กฎ 16)
+    start_after(snapshot): ต่อจากแฟ้มนั้นตามลำดับที่เรียง (ค่าเท่ากันเรียงตาม id เหมือนของจริง)"""
 
-    def __init__(self, coll, order, limit=None):
+    def __init__(self, coll, order, limit=None, fields=None, after=None, wheres=()):
         self._coll = coll
         self._order = order
         self._limit = limit
+        self._fields = fields
+        self._after = after
+        self._wheres = tuple(wheres)
+
+    def _copy(self, **kw):
+        args = dict(order=self._order, limit=self._limit, fields=self._fields,
+                    after=self._after, wheres=self._wheres)
+        args.update(kw)
+        return Query(self._coll, **args)
 
     def order_by(self, field, direction="ASCENDING"):
-        return Query(self._coll, self._order + [(field, direction)], self._limit)
+        return self._copy(order=self._order + [(field, direction)])
 
     def limit(self, n):
-        return Query(self._coll, self._order, n)
+        return self._copy(limit=n)
+
+    def select(self, fields):
+        return self._copy(fields=list(fields))
+
+    def start_after(self, snapshot):
+        return self._copy(after=snapshot)
+
+    def where(self, field=None, op=None, value=None, *, filter=None):
+        if filter is not None:   # FieldFilter(field, op, value)
+            field, op, value = filter.field_path, filter.op_string, filter.value
+        if op != "==":
+            raise NotImplementedError("Firestore ปลอมรองรับแค่ ==")
+        return self._copy(wheres=self._wheres + ((field, value),))
 
     def stream(self):
         store, path = self._coll._store, self._coll.path
         n = len(path) + 1
         snaps = [Snapshot(DocRef(store, p), d) for p, d in list(store.docs.items())
                  if len(p) == n and p[:-1] == path]
+        for field, value in self._wheres:
+            snaps = [s for s in snaps if _field(s._data, field) == value]
+        snaps.sort(key=lambda s: s.id)
         for field, direction in reversed(self._order):
             snaps = [s for s in snaps if field in s._data]
             snaps.sort(key=lambda s: s._data[field], reverse=(direction == "DESCENDING"))
-        yield from (snaps if self._limit is None else snaps[:self._limit])
+        if self._after is not None:
+            ids = [s.id for s in snaps]
+            if self._after.id in ids:
+                snaps = snaps[ids.index(self._after.id) + 1:]
+            else:
+                raise ValueError("start_after: แฟ้มไม่อยู่ในผล (Firestore ปลอม)")
+        if self._limit is not None:
+            snaps = snaps[:self._limit]
+        if self._fields is not None:
+            snaps = [Snapshot(s.reference, {k: v for k, v in s._data.items() if k in self._fields})
+                     for s in snaps]
+        yield from snaps
 
     def get(self):
         return list(self.stream())
@@ -235,6 +308,17 @@ class FakeFirestore:
 
     def transaction(self):
         return Transaction(self)
+
+    def recursive_delete(self, reference, bulk_writer=None, chunk_size=5000):
+        """ลบแฟ้ม + ทุกอย่างข้างใต้ (ของจริง: Client.recursive_delete) คืนจำนวนที่ลบ"""
+        if self.fail_next_commits > 0:
+            self.fail_next_commits -= 1
+            raise RuntimeError("Firestore ปลอม: ลบพัง (จำลอง)")
+        prefix = tuple(reference.path)
+        gone = [p for p in self.docs if p[:len(prefix)] == prefix]
+        for p in gone:
+            del self.docs[p]
+        return len(gone)
 
     def paths(self, prefix=()):
         return sorted(p for p in self.docs if p[:len(prefix)] == tuple(prefix))
