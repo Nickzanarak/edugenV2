@@ -55,6 +55,7 @@ app.include_router(history.router, prefix="/history", tags=["history"])
 app.include_router(documents.router, prefix="/documents", tags=["documents"])
 app.include_router(summary.doc_router, prefix="/documents", tags=["summary"])
 app.include_router(quiz.doc_router, prefix="/documents", tags=["quiz"])
+app.include_router(qa.doc_router, prefix="/documents", tags=["qa"])
 
 if __name__ == "__main__":
     import uvicorn

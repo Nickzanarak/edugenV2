@@ -22,7 +22,7 @@
 | `chunking/` | 2 แบ่งก้อนตามเรื่อง | `chunking.py` (ตัวเก่า สรุป/ข้อสอบ/ถาม-ตอบเดิมยังใช้) · `topic_chunker.py` (ตัวใหม่ ≤15 ก้อน รอบ ข) | 4.3 | (ไม่มี ใช้ภายใน) |
 | `summary/` | 3 สรุป (Map-Reduce) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `summarize_service.py` (ตัวเก่า `/summarize`) · `doc_prompts.py` (prompt + สูตรงบ รอบ ค) · `doc_summary.py` (ตัวสรุปใหม่ อ่านกล่องก้อน รอบ ค) | 4.4 | `/summarize` (เก่า) · `/documents/{docId}/summary` |
 | `quiz/` | 4 ข้อสอบ (ปกติ + ประยุกต์) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `quiz_service.py` (ตัวเก่า เหลือโหมดปกติ + ตัวสร้าง prompt ที่ตัวใหม่ใช้ร่วม) · `doc_quiz.py` (ข้อสอบแบบใหม่: ช่อง `slots/quiz` งาน ตอบ ส่ง ทำใหม่ รอบ ง) · `generator.py` (ตัวออกข้อโหมดปกติใหม่ รอบ ง) · `applied.py` (ตัวออกข้อโหมดประยุกต์ใหม่: ออกข้อปกติแล้วแปลง รอบ ง) · `shuffle.py` (สลับตัวเลือกที่หลังบ้าน รอบ ง) · `nlp.py` (กันข้อซ้ำ) · `safe_math.py` (เช็กเลข) · `prompts/` (`source.py` โหมดปกติ · `convert.py` แปลงเป็นข้อประยุกต์ · `__init__.py` ชื่อโหมด + บรรทัดระดับความยาก) | 4.5, 5 | `/quiz/topics` `/quiz/mcq` `/quiz/tf` (เก่า) · `/documents/{docId}/quiz…` |
-| `qa/` | 5 ถาม-ตอบ | `routes.py` · `models.py` · `qa_service.py` | 4.6 | `/qa` |
+| `qa/` | 5 ถาม-ตอบ | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `qa_service.py` (ตัวเก่า `/qa` ไม่เปลี่ยน) · `doc_qa.py` (ถาม-ตอบแบบใหม่ที่จำบริบท: เลือกรายเรื่อง เช็กว่าตอบครบ + เก็บตก บันทึก `qa` รอบ จ) · `doc_prompts.py` (prompt ถาม-ตอบ 5 ตัว ทางเก่าและใหม่ใช้ร่วม รอบ จ) | 4.6 | `/qa` (เก่า) · `/documents/{docId}/qa` |
 | `bank/` | 6 คลังข้อสอบ + ส่งออก PDF | `routes.py` · `models.py` · `bank_service.py` · `export.py` | 6 | `/bank/...` `/export/...` |
 | `history/` | 7 ประวัติ + โน้ต | `routes.py` · `models.py` · `history_service.py` · `notes.py` | 7 | `/history/...` `/notes/...` |
 | `documents/` | 1–2 สร้างเอกสาร (อ่าน → แบ่งก้อนครั้งเดียว → บันทึก) + ปกแฟ้ม | `routes.py` · `models.py` · `document_service.py` | (ใหม่) | `/documents` `/documents/{docId}` |
@@ -32,9 +32,9 @@
 
 นอกโฟลเดอร์เรื่อง:
 - `app/main.py` จุดเปิดแอป ต่อประตูทุกเรื่องเข้าด้วยกัน **มีรายการ URL ครบทุกเส้น** (ห้ามย้าย: Azure เปิดด้วย `app.main:app`)
-- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน (prompt ประยุกต์ใหม่ตรึงด้วย `tests/test_applied_prompts.py`) · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
+- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน (prompt ประยุกต์ใหม่ตรึงด้วย `tests/test_applied_prompts.py` · prompt ถาม-ตอบตรึงด้วย `tests/test_qa_doc_prompts.py` + `tests/test_qa_old_prompts.py`) · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
 
-ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py` · `summary/doc_summary.py` ใช้ `jobs/` + `db/documents.py` + `chunking/topic_chunker.py` (นับขนาดเรื่อง) + ตัวกรองตัวเลขใน `summary/summarize_service.py` · `quiz/doc_quiz.py` ใช้ `jobs/` + `db/documents.py` · `quiz/generator.py` ใช้ตัวสร้าง prompt ใน `quiz/quiz_service.py` · `quiz/applied.py` ใช้ `generator.py` + `chunking/topic_chunker.py` (แบ่งหน้า)
+ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py` · `summary/doc_summary.py` ใช้ `jobs/` + `db/documents.py` + `chunking/topic_chunker.py` (นับขนาดเรื่อง) + ตัวกรองตัวเลขใน `summary/summarize_service.py` · `quiz/doc_quiz.py` ใช้ `jobs/` + `db/documents.py` · `quiz/generator.py` ใช้ตัวสร้าง prompt ใน `quiz/quiz_service.py` · `quiz/applied.py` ใช้ `generator.py` + `chunking/topic_chunker.py` (แบ่งหน้า) · `qa/doc_qa.py` ใช้ `db/documents.py` + `chunking/topic_chunker.py` (แบ่งหน้า) + `chunking/chunking.py` (สารบัญ `build_chunk_index` ตัวเดิม) + `jobs/job_service.py` (แค่ตัวช่วย transaction ไม่ได้เป็นงานเบื้องหลัง) + ตัวแยกบรรทัดหน้าอ้างอิงใน `qa/qa_service.py` · `qa/qa_service.py` (ทางเก่า) เรียก prompt จาก `qa/doc_prompts.py` (ข้อความเดิมทุกไบต์)
 
 ## ที่เก่า → ที่ใหม่ (ไว้แก้ lean.md / สไลด์ที่อ้างที่อยู่เก่า)
 
@@ -61,7 +61,7 @@
 | ข (เสร็จ 2026-12-09) | `reading/pdf_reader.py` · `chunking/topic_chunker.py` · `db/documents.py` · โฟลเดอร์ใหม่ `documents/` (อัปโหลดอยู่ที่นี่ ไม่ใช่ `reading/`) |
 | ค (เสร็จ 2026-12-10) | โฟลเดอร์ใหม่ `jobs/` · `summary/doc_prompts.py` · `summary/doc_summary.py` (ทางใหม่อยู่ใน `summary/` แต่ URL ขึ้นต้น `/documents`) |
 | ง (เสร็จ 2026-12-10) | `quiz/doc_quiz.py` · `quiz/generator.py` · `quiz/shuffle.py` · `quiz/applied.py` · `quiz/prompts/convert.py` (ทางใหม่อยู่ใน `quiz/` แต่ URL ขึ้นต้น `/documents`) · ลบ `prompts/applied_*.py` 4 ไฟล์ + `tools/check_prompt_applied.py` · `quiz_service.py` เหลือโหมดปกติ (1,476 → 451 บรรทัด) |
-| จ | `qa/`: ถาม-ตอบที่จำบริบท |
+| จ (เสร็จ 2026-12-11) | `qa/doc_qa.py` · `qa/doc_prompts.py` (ทางใหม่อยู่ใน `qa/` แต่ URL ขึ้นต้น `/documents`) · prompt ของ `qa_service.py` เดิมย้ายไปเป็นฟังก์ชันใน `doc_prompts.py` (ข้อความเดิม) · `documents/document_service.py` ส่ง `qaCount` |
 | ฉ | `documents/`: รายการเอกสาร เปลี่ยนชื่อ ลบ · `history/`: โน้ตผูกเอกสาร · `bank/`: คลังแบบใหม่ |
 
 อัปเดตตารางนี้ทุกครั้งที่โครงไฟล์เปลี่ยน

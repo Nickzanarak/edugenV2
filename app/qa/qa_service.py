@@ -7,6 +7,7 @@ from app.shared.config import settings
 from app.shared.ai_service import client
 from app.chunking.chunking import build_chunk_index, chunk_page_range
 from app.shared.timing import timed
+from app.qa.doc_prompts import answer_prompt, pick_prompt
 from app.chunking.chunking import build_chunks_semantic as build_chunks
 
 AI_MODEL = settings.AI_MODEL
@@ -49,21 +50,7 @@ class QAService:
     @staticmethod
     def _pick_chunks(index_text: str, question: str, total: int) -> List[int]:
         """ให้ AI ดูสารบัญ แล้วบอกว่าคำถามนี้น่าจะอยู่ก้อนไหน (คืนเป็นเลขก้อน เริ่มที่ 1)"""
-        prompt = f"""
-ด้านล่างคือสารบัญของเอกสาร แบ่งเป็นก้อน ๆ พร้อมตัวอย่างเนื้อหาต้นก้อน
-จงเลือกก้อนที่ "น่าจะมีคำตอบ" ของคำถามมากที่สุด ไม่เกิน {MAX_PICKED_CHUNKS} ก้อน
-
-- ตอบเป็นตัวเลขก้อนเท่านั้น คั่นด้วยจุลภาค เช่น: 2,5
-- ถ้าไม่แน่ใจ ให้เลือกก้อนที่ใกล้เคียงที่สุด ห้ามตอบว่าไม่มี
-- เลือกได้เฉพาะเลข 1 ถึง {total}
-
-สารบัญ:
-{index_text}
-
-คำถาม: {question}
-
-ตอบ (เลขก้อนเท่านั้น):
-"""
+        prompt = pick_prompt(index_text, question, total, MAX_PICKED_CHUNKS)  # ข้อความเดิม ย้ายไป doc_prompts.py (รอบ จ)
         try:
             r = client.chat.completions.create(
                 model=AI_MODEL,
@@ -123,23 +110,7 @@ class QAService:
         pages_in_source = {int(n) for n in _PAGE_NUM_RE.findall(source_text)} #จดว่าเนื้อหาที่จะส่งมีหน้าไหนบ้าง (ดึงเลขจากป้าย [หน้า X] ทุกตัวใน source_text ถ้าส่งก้อน 2 ไป จะได้ {4, 5, 6} เก็บไว้ตรวจว่า AI มั่วเลขหน้าไหม)
 
         #(prompt ให้ AI ตอบจากเนื้อหาเต็ม)
-        prompt = f"""
-ตอบคำถามโดยอ้างอิง "เฉพาะ" เนื้อหาที่ให้ด้านล่างเท่านั้น
-- ตอบให้ละเอียด ครบถ้วน อ้างอิงข้อมูลจริงในเนื้อหา
-- ห้ามใส่ป้าย [หน้า X] หรือเลขหน้าปนลงไปในเนื้อคำตอบ
-- ถ้าไม่พบคำตอบจริง ๆ ให้ตอบว่า: ไม่พบในเนื้อหาที่ให้มา
-
-เมื่อตอบเสร็จแล้ว ให้ขึ้นบรรทัดใหม่บรรทัดสุดท้าย เขียนเลขหน้าที่ใช้ตอบในรูปแบบนี้เท่านั้น
-[หน้าอ้างอิง: 1,3]
-โดยดูจากป้าย [หน้า X] ที่กำกับอยู่เหนือข้อความที่คุณหยิบมาตอบ
-ถ้าใช้หน้าเดียวก็เขียนเลขเดียว เช่น [หน้าอ้างอิง: 2]
-
-เนื้อหา:
-{source_text}
-
-คำถาม: {q}
-ตอบ:
-"""
+        prompt = answer_prompt(source_text, q)  # ข้อความเดิม ย้ายไป doc_prompts.py (รอบ จ)
         try:
             with timed("qa: answer", f"{len(source_text)} ตัวอักษร"):
                 res = client.chat.completions.create(

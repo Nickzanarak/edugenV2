@@ -102,6 +102,7 @@ def public_cover(doc_id: str, cover: Dict) -> Dict:
     ch = cover.get("chunking") or {}
     out["chunking"] = {"method": ch.get("method"), "chunkCount": ch.get("chunkCount"),
                        "groups": ch.get("groups") or []}
+    out["qaCount"] = cover.get("qaCount") or 0   # จำนวนถาม-ตอบ (รอบ จ · ไม่มีช่อง = ยังไม่เคยถาม)
     return out
 
 

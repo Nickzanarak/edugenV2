@@ -45,10 +45,23 @@ def estimate_size(value) -> int:
     return 8  # timestamp / sentinel
 
 
+_last_server_time = [datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)]
+
+
+def _server_now():
+    """เวลาเซิร์ฟเวอร์ปลอม: เดินหน้าเสมอ (นาฬิกา Windows ละเอียดไม่พอ เขียนติดกันได้เวลาเท่ากัน
+    ของจริงเขียนทีละครั้งได้เวลาต่างกัน · รอบ จ เรียงถาม-ตอบตามเวลา)"""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if now <= _last_server_time[0]:
+        now = _last_server_time[0] + datetime.timedelta(microseconds=1)
+    _last_server_time[0] = now
+    return now
+
+
 def _resolve(value):
     """SERVER_TIMESTAMP → เวลาจริง (แบบที่ Firestore ทำตอนเขียน)"""
     if value is SERVER_TIMESTAMP:
-        return datetime.datetime.now(datetime.timezone.utc)
+        return _server_now()
     if isinstance(value, dict):
         return {k: _resolve(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -116,6 +129,40 @@ class CollRef:
         for p in sorted(self._store.docs):
             if len(p) == n and p[:-1] == self.path:
                 yield Snapshot(DocRef(self._store, p), self._store.docs[p])
+
+    def get(self):
+        return list(self.stream())
+
+    def order_by(self, field, direction="ASCENDING"):
+        return Query(self, [(field, direction)])
+
+    def limit(self, n):
+        return Query(self, [], n)
+
+
+class Query:
+    """order_by / limit (รอบ จ อ่านถาม-ตอบล่าสุด) · แฟ้มที่ไม่มีช่องที่ใช้เรียงถูกตัดออก เหมือนของจริง (กฎ 16)"""
+
+    def __init__(self, coll, order, limit=None):
+        self._coll = coll
+        self._order = order
+        self._limit = limit
+
+    def order_by(self, field, direction="ASCENDING"):
+        return Query(self._coll, self._order + [(field, direction)], self._limit)
+
+    def limit(self, n):
+        return Query(self._coll, self._order, n)
+
+    def stream(self):
+        store, path = self._coll._store, self._coll.path
+        n = len(path) + 1
+        snaps = [Snapshot(DocRef(store, p), d) for p, d in list(store.docs.items())
+                 if len(p) == n and p[:-1] == path]
+        for field, direction in reversed(self._order):
+            snaps = [s for s in snaps if field in s._data]
+            snaps.sort(key=lambda s: s._data[field], reverse=(direction == "DESCENDING"))
+        yield from (snaps if self._limit is None else snaps[:self._limit])
 
     def get(self):
         return list(self.stream())
