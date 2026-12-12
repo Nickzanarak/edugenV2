@@ -68,4 +68,57 @@
 
 ## หน้าเว็บ (`frontend/`)
 
-(แชท 4 เติม)
+> เขียนรอบ 4ก (2026-12-11) · รายละเอียดแต่ละรอบอยู่ใน `04-frontend-notes.md`
+> หน้าเว็บใหม่เรียกเฉพาะทางใหม่ของหลังบ้าน (`/documents…` `/bank/sets…` `/export/sets…`) · หน้าเดิมย้ายไป `/old` (ลบในรอบ 4ค)
+
+### หลักการ (แบบเดียวกับหลังบ้าน)
+
+- โค้ดอยู่ใน `frontend/src/` · ชื่อย่อ `@/` = `src/`
+- `src/app/` = **ที่อยู่หน้า** ของ Next (โฟลเดอร์ = URL) · ไฟล์บาง ๆ แค่เรียกหน้าจอจาก `features/` และครอบ `RequireAuth`
+- `src/features/<เรื่อง>/` = **หน้าจอ + คำขอ API ของเรื่องนั้น** · ชื่อโฟลเดอร์ตามหลังบ้าน (`documents` `summary` `quiz` `qa` `bank` `history`) + `account` (เข้าสู่ระบบ ไม่มีโฟลเดอร์หลังบ้าน)
+  - `api.ts` = ชนิดข้อมูล + คำขอ + react-query hooks ของเรื่องนั้น
+  - `*Screen.tsx` = หน้าจอทั้งหน้า · หน้าตาเขียนด้วยคลาส Tailwind ในไฟล์นั้นเลย (ไม่มีไฟล์ CSS ต่อหน้า · เปลี่ยนเป็น Tailwind 2026-12-12)
+- `src/shared/` = **ของใช้ร่วม**: สี/ฟอนต์ (`styles/`) · ชิ้น UI (`ui/`) · ตัวเรียก API + แปลง error (`api/`) · ล็อกอิน (`auth/`) · แถบบน (`layout/`) · วันที่ไทย (`format.ts`)
+- `src/app/(new)/` กับ `src/app/(old)/` = "กลุ่มที่อยู่หน้า" (ชื่อในวงเล็บไม่อยู่ใน URL) แต่ละกลุ่มมีโครงหลักของตัวเอง สีหน้าเดิมกับหน้าใหม่ไม่ปนกัน
+
+### URL = หน้าจอ = ไฟล์
+
+| URL | หน้า (02) | ไฟล์หน้าจอ | หลังบ้านที่เรียก | รอบ |
+|---|---|---|---|---|
+| `/` | หน้าแรก + รออัปโหลด (§5.2–5.3) | `features/documents/HomeScreen.tsx` + `UploadWait.tsx` | `POST /documents` · `GET /documents` | 4ก ✓ |
+| `/login` | เข้าสู่ระบบ / สมัคร (§5.11) | `features/account/LoginScreen.tsx` | Firebase Auth อย่างเดียว | 4ก ✓ |
+| `/docs` | เอกสารของฉัน (§5.4) | `features/documents/DocsScreen.tsx` + `DeleteDocDialog.tsx` | `GET /documents?cursor=` · `PATCH` / `DELETE /documents/{docId}` | 4ก ✓ |
+| `/docs/[docId]/…` | หัวเอกสาร + แท็บ (§5.5) | `features/documents/DocShell.tsx` (ผ่าน `docs/[docId]/layout.tsx`) | `GET /documents/{docId}` | 4ก ✓ |
+| `/docs/[docId]/summary` | สรุป (§5.6) | (ชั่วคราว `TabPlaceholder`) | `/documents/{docId}/summary` | 4ข |
+| `/docs/[docId]/quiz` | ข้อสอบ (§5.7) | (ชั่วคราว) | `/documents/{docId}/quiz…` | 4ข |
+| `/docs/[docId]/qa` | ถาม-ตอบ (§5.8) | (ชั่วคราว) | `/documents/{docId}/qa` | 4ข |
+| `/docs/[docId]/note` | โน้ต (§5.9) | (ชั่วคราว) | `/documents/{docId}/note` | 4ข |
+| `/bank` · `/bank/[setId]` | คลังข้อสอบ + ชุด (§5.10) | (ชั่วคราว) | `/bank/sets…` · `/export/sets/{setId}` | 4ข |
+| `/old` | หน้าเว็บเดิม | `app/(old)/old/page.tsx` + `src/components` `hooks` `services` ฯลฯ | ทางเดิม | ลบใน 4ค |
+
+### ของใช้ร่วม (`src/shared/`)
+
+| ไฟล์ | ทำอะไร |
+|---|---|
+| `styles/globals.css` | ตั้งค่า Tailwind: สี (02 §4.2) ฟอนต์ ขนาดตัวอักษร ระยะ 4px มุมโค้ง เงาก้อน จุดเปลี่ยนจอ การเคลื่อนไหว (ค่าจาก `mockups/v2/style.css`) · ล้างค่าเริ่มของ Tailwind ทิ้ง · กติกาเขียนอยู่ใน 04-frontend-notes.md หัวข้อ "แก้เพิ่ม 2026-12-12" |
+| `styles/fonts.ts` | Mitr (หัวข้อ/ปุ่ม) + IBM Plex Sans Thai Looped (ตัวพื้น) ผ่าน `next/font/google` |
+| `ui/Icon.tsx` | ไอคอนวาดเอง (SVG path) ไม่ใช้อีโมจิ |
+| `ui/Button.tsx` · `Chip.tsx` · `Mark.tsx` · `Skeleton.tsx` | ปุ่ม · ป้าย · ขีดปากกาเน้นคำ · แถบเทาตอนโหลด |
+| `ui/StatusBox.tsx` | กล่องว่าง / กล่องพัง / กล่องกำลังทำ + รายการขั้น + นับวินาที + ไอคอนใหญ่ (`BigIcon`) ป้ายหัวกล่อง (`Tag`) แถบวิ่ง (`RunBar`) |
+| `ui/Notice.tsx` | ข้อความแจ้งสั้น: error ใต้ช่อง (`FieldError`) · กล่องแดงเล็ก (`ErrorBox`) · กล่องเทา (`NoteBox`) · บรรทัดเตือน (`WarnLine`) |
+| `ui/Dialog.tsx` · `MoreMenu.tsx` · `Toast.tsx` | ป๊อปอัป (+ `DialogActions` แถวปุ่มท้าย) · เมนู ••• · ข้อความลอยหลังทำสำเร็จ |
+| `api/client.ts` | ตัวเรียก API กลาง แนบบัตรผ่าน แปลง error เป็น `ApiError(code)` · อ่านชื่อไฟล์ไทย (`filename*`) |
+| `api/errors.ts` | รหัส error → ข้อความไทย (`errorText`) |
+| `auth/firebase.ts` · `session.ts` | เปิด Firebase Auth · บัตรผ่านที่แนบทุกคำขอ (Bearer หรือ `X-User-Id` โหมดทดลอง) |
+| `auth/AuthProvider.tsx` · `RequireAuth.tsx` | สถานะล็อกอิน + ป๊อปอัป "เข้าสู่ระบบก่อนนะ" + ต่ออายุบัตร · กันหน้าที่ต้องเข้าสู่ระบบ |
+| `layout/TopBar.tsx` | แถบบนทุกหน้า |
+| `Providers.tsx` | react-query + ข้อความลอย + ล็อกอิน ครอบทั้งเว็บ |
+| `format.ts` | วันที่ไทย (พ.ศ.) |
+
+### ที่เว้นไว้ให้ของใหม่
+
+| รอบ | จะเพิ่ม |
+|---|---|
+| 4ก (เสร็จ 2026-12-11) | โครง `src/` ทั้งหมด · `shared/` ครบชุด · `features/account/` · `features/documents/` · ย้ายหน้าเดิมไป `app/(old)/` |
+| 4ข | `features/summary/` · `features/history/` (โน้ต) · `features/quiz/` · `features/qa/` · `features/bank/` · hook รองานเบื้องหลังใน `shared/` · ลบ `features/documents/TabPlaceholder.tsx` |
+| 4ค | ลบ `app/(old)/` + `src/{components,hooks,services,lib,schemas,types,utils,constants}/` + บรรทัด ignore ใน `eslint.config.mjs` |

@@ -1,35 +1,35 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useCallback, type KeyboardEvent } from "react";
-import { auth } from "../src/lib/firebase";
+import { auth } from "@/lib/firebase";
 import { onIdTokenChanged, signOut, type User } from "firebase/auth";
-import { Section, DataPoint, QAPair, HistoryItem, QuizItem } from "../src/types";
-import { parseApi } from "../src/lib/validate";
-import { PdfExtractSchema, SummarizeResponseSchema } from "../src/schemas/api";
-import { apiFetch, ApiError, buildAuthHeaders, canUseProtectedApi, isDemoAuthEnabled } from "../src/services/api";
+import { Section, DataPoint, QAPair, HistoryItem, QuizItem } from "@/types";
+import { parseApi } from "@/lib/validate";
+import { PdfExtractSchema, SummarizeResponseSchema } from "@/schemas/api";
+import { apiFetch, ApiError, buildAuthHeaders, canUseProtectedApi, isDemoAuthEnabled } from "@/services/api";
 import {
   buildHistoryPayload,
-} from "../src/services/history";
-import { useHistoryMutations, useHistoryQuery } from "../src/hooks/useHistoryQuery";
-import { Card } from "../src/components/ui/Card";
-import { Label } from "../src/components/ui/Label";
-import { PrimaryBtn } from "../src/components/ui/PrimaryBtn";
-import { Modal } from "../src/components/ui/Modal";
-import { HistorySidebar } from "../src/components/layout/HistorySidebar";
-import { useToast } from "../src/components/ui/Toast";
-import { PromptModal } from "../src/components/ui/PromptModal";
-import { ConfirmModal } from "../src/components/ui/ConfirmModal";
-import { LoginRequiredModal } from "../src/components/ui/LoginRequiredModal";
-import { useTypewriter } from "../src/hooks/useTypewriter";
-import { useQuiz } from "../src/hooks/useQuiz";
-import { useBank } from "../src/hooks/useBank";
-import { useQA } from "../src/hooks/useQA";
-import { AuthModal } from "../src/components/features/AuthModal";
-import { SummarySection } from "../src/components/features/SummarySection";
-import { PdfUploader } from "../src/components/features/PdfUploader";
-import { QASection } from "../src/components/features/QASection";
-import { QuizSection } from "../src/components/features/QuizSection";
-import { QuizToolbar } from "../src/components/features/QuizToolbar";
-import { BankPanel } from "../src/components/features/BankPanel";
+} from "@/services/history";
+import { useHistoryMutations, useHistoryQuery } from "@/hooks/useHistoryQuery";
+import { Card } from "@/components/ui/Card";
+import { Label } from "@/components/ui/Label";
+import { PrimaryBtn } from "@/components/ui/PrimaryBtn";
+import { Modal } from "@/components/ui/Modal";
+import { HistorySidebar } from "@/components/layout/HistorySidebar";
+import { useToast } from "@/components/ui/Toast";
+import { PromptModal } from "@/components/ui/PromptModal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { LoginRequiredModal } from "@/components/ui/LoginRequiredModal";
+import { useTypewriter } from "@/hooks/useTypewriter";
+import { useQuiz } from "@/hooks/useQuiz";
+import { useBank } from "@/hooks/useBank";
+import { useQA } from "@/hooks/useQA";
+import { AuthModal } from "@/components/features/AuthModal";
+import { SummarySection } from "@/components/features/SummarySection";
+import { PdfUploader } from "@/components/features/PdfUploader";
+import { QASection } from "@/components/features/QASection";
+import { QuizSection } from "@/components/features/QuizSection";
+import { QuizToolbar } from "@/components/features/QuizToolbar";
+import { BankPanel } from "@/components/features/BankPanel";
 /* ---------- Page ---------- */
 export default function Home() {
   // -------- Auth / Notes --------

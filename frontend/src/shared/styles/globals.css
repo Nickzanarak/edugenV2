@@ -1,0 +1,140 @@
+/* EduGen หน้าเว็บใหม่: Tailwind 4 · ตั้งค่าสี ฟอนต์ ขนาด ไว้ที่นี่ที่เดียว แล้วแต่ละหน้าใช้คลาส Tailwind
+   ค่าทั้งหมดมาจากภาพตัวอย่างที่เจ้าของอนุมัติ (docs/redesign/mockups/v2/style.css) · กติกาอยู่ใน 02-ui-design.md §4
+   - พื้นขาว ตัวหนังสือทุกตัวคอนทราสต์ 7:1 ขึ้นไป ขอบและไอคอน 3:1 ขึ้นไป (โปรเจกเตอร์ห้องสอบทำสีซีด)
+   - สีบอกเครื่องมือ: สรุป=เหลือง (sun) ข้อสอบ=ชมพู (pink) ถาม-ตอบ=ฟ้า (sky) โน้ต=เขียว (mint) งานทั่วไป=น้ำเงิน (blue)
+   - ตัวหนังสือบนสีสดเป็นสีดำเสมอ ตัวหนังสือสีขาวอยู่บนน้ำเงินหรือแดงเข้มเท่านั้น
+   - ค่าเริ่มของ Tailwind (สี ขนาด มุมโค้ง เงา จุดเปลี่ยนจอ) ล้างทิ้งหมด ใช้ได้เฉพาะค่าของ EduGen ข้างล่าง
+     เช่น bg-sun ได้ แต่ bg-yellow-400 ไม่มี กันหน้าตาหลุดชุด
+   หน้าเดิม (/old) มี globals.css ของตัวเอง ไม่ใช้ไฟล์นี้ */
+
+/* อ่านคลาสเฉพาะโค้ดหน้าเว็บใหม่ (ไม่อ่านโค้ดหน้าเดิมใน src/components ฯลฯ) */
+@import "tailwindcss" source(none);
+@source "../../app";
+@source "../../features";
+@source "..";
+
+@theme static {
+  /* ---------- สี ---------- */
+  --color-*: initial;
+  --color-white: #fff;
+  --color-ink: #1A1C22;   /* ตัวหนังสือหลัก */
+  --color-ink2: #3F4350;  /* ตัวหนังสือรอง (ยังผ่าน 7:1) */
+  --color-line: #6B7080;  /* ขอบ */
+  --color-soft: #DADDE5;  /* เส้นแบ่งแถว */
+  --color-wash: #F4F6FA;  /* พื้นเทาอ่อน */
+  --color-off: #EEF0F4;   /* ปุ่มกดไม่ได้ */
+  --color-off-dk: #A9AEBA;
+  --color-shine: #E8EBF1; /* แถบเทาตอนโหลด */
+  --color-blue: #1F3FD1; --color-blue-dk: #12288F; --color-blue-tint: #E3E9FF;
+  --color-sun: #FFD233;  --color-sun-dk: #8A6500;  --color-sun-tint: #FFF4C7;
+  --color-pink: #FF8AD8; --color-pink-dk: #B0337F; --color-pink-tint: #FFE3F5;
+  --color-sky: #6FD6FF;  --color-sky-dk: #0A6F9C;  --color-sky-tint: #DDF5FF;
+  --color-mint: #7DEB9C; --color-mint-dk: #1F7A3F; --color-mint-tint: #DDF9E5;
+  --color-good: #054D26; --color-good-tint: #DDF9E5;
+  --color-bad: #8E1009;  --color-bad-dk: #5E0A06;  --color-bad-tint: #FFE3E0;
+
+  /* ---------- ฟอนต์ (โหลดผ่าน next/font ใน shared/styles/fonts.ts ตัวแปรติดอยู่ที่ <html>) ---------- */
+  --font-*: initial;
+  --font-head: var(--font-mitr), 'Mitr', sans-serif;               /* หัวข้อ ปุ่ม ป้าย */
+  --font-body: var(--font-plex), 'IBM Plex Sans Thai', sans-serif; /* เนื้อหา */
+
+  /* ---------- ขนาดตัวอักษร (rem ของ html 18px · จอแคบ 17px) ไม่ผูกระยะบรรทัด ใช้ของกล่องแม่ ---------- */
+  --text-*: initial;
+  --text-xs: .8rem;    /* บรรทัดสถานะใต้แท็บ */
+  --text-sm: .89rem;   /* ตัวเล็ก ป้าย คำใบ้ */
+  --text-base: 1rem;
+  --text-md: 1.05rem;  /* ช่องกรอก ป้ายนาฬิกา แท็บ */
+  --text-lg: 1.1rem;   /* ชื่อเอกสารในรายการ สติกเกอร์ */
+  --text-xl: 1.15rem;  /* ปุ่มใหญ่ คำโปรย */
+  --text-2xl: 1.3rem;  /* h3 */
+  --text-3xl: 1.5rem;  /* หัวกล่องสถานะ โลโก้ */
+  --text-4xl: 1.65rem; /* h2 */
+  --text-5xl: 2.2rem;  /* h1 */
+
+  /* ---------- ระยะ: 1 หน่วย = 4px (p-4 = 16px) ตรงกับ px ในภาพตัวอย่าง ---------- */
+  --spacing: 4px;
+
+  /* ---------- ความกว้างกล่องเนื้อหา ---------- */
+  --container-*: initial;
+  --container-narrow: 680px; /* หน้ารออัปโหลด */
+  --container-page: 860px;   /* ค่าปกติ */
+  --container-wide: 1000px;  /* รายการเอกสาร หน้าเข้าสู่ระบบ */
+  --container-hero: 1080px;  /* หน้าแรก */
+  --container-bar: 1120px;   /* แถบบน */
+
+  /* ---------- มุมโค้ง ---------- */
+  --radius-*: initial;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 24px;
+  --radius-5xl: 26px;
+
+  /* ---------- เงาก้อน (ปุ่มนูน กดแล้วยุบ) · สีเงาใส่แยก เช่น shadow-edge-5 shadow-blue-dk ---------- */
+  --shadow-*: initial;
+  --shadow-edge-1: 0 1px 0 #6B7080;
+  --shadow-edge-3: 0 3px 0 #6B7080;
+  --shadow-edge-4: 0 4px 0 #6B7080;
+  --shadow-edge-5: 0 5px 0 #6B7080;
+  --shadow-edge-6: 0 6px 0 #6B7080;
+  --shadow-edge-7: 0 7px 0 #6B7080;
+  --shadow-edge-8: 0 8px 0 #6B7080;
+
+  /* ---------- จุดเปลี่ยนจอ: max-md = จอแคบกว่า 900px (ซูม 150% บนจอ 1280) · max-sm = แคบกว่า 640px ---------- */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 900px;
+
+  /* ---------- การเคลื่อนไหว (ผู้ใช้ตั้ง "ลดการเคลื่อนไหว" = หยุดหมด ดูท้ายไฟล์) ---------- */
+  --animate-*: initial;
+  --animate-slide: slide 1.4s ease-in-out infinite;                 /* แถบวิ่งตอนรอ */
+  --animate-beat: beat 1.1s ease-in-out infinite;                   /* จุดของขั้นที่กำลังทำ */
+  --animate-draw: draw .35s ease-out forwards;                      /* ขีด ✓ ตอนขั้นเสร็จ */
+  --animate-shimmer: shimmer 1.2s linear infinite;                  /* แถบเทาตอนโหลด */
+  --animate-pop: pop .22s ease-out;                                 /* ป๊อปอัป */
+  --animate-pop-fast: pop .15s ease-out;                            /* เมนู ••• */
+  --animate-pop-in: pop-in .45s cubic-bezier(.3, 1.6, .5, 1);       /* ไอคอน ✓ ตอนเอกสารพร้อม */
+  --animate-stick: stick .5s cubic-bezier(.3, 1.6, .5, 1) forwards; /* สติกเกอร์หน้าแรก เด้งเข้าครั้งเดียว */
+  --animate-toast-in: toast-in .2s ease-out;
+
+  @keyframes slide { 0% { left: -35% } 100% { left: 100% } }
+  @keyframes beat { 50% { scale: 1.08 } }
+  @keyframes draw { to { stroke-dashoffset: 0 } }
+  @keyframes shimmer { to { background-position: -150% 0 } }
+  @keyframes pop { from { scale: .94; opacity: 0 } }
+  @keyframes pop-in { from { scale: .5 } }
+  /* สติกเกอร์เอียงไม่เท่ากัน: แต่ละอันตั้ง --r เอง */
+  @keyframes stick {
+    from { opacity: 0; transform: rotate(var(--r)) scale(.6) translateY(20px) }
+    to { opacity: 1; transform: rotate(var(--r)) }
+  }
+  @keyframes toast-in { from { scale: .94; opacity: 0 } }
+}
+
+/* กล่องเนื้อหากลางจอ: ขอบซ้ายขวา 28px (จอแคบ 18px) · ความกว้างใส่แยก เช่น "wrap max-w-page" */
+@utility wrap {
+  margin-inline: auto;
+  padding-inline: 28px;
+  @media (width < 900px) { padding-inline: 18px }
+}
+
+@layer base {
+  html { font-size: 18px; scroll-behavior: smooth }
+  @media (width < 900px) { html { font-size: 17px } }
+  body { background: #fff; color: var(--color-ink); font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased }
+  h1, h2, h3 { font-family: var(--font-head); font-weight: 500; line-height: 1.3 }
+  h1 { font-size: var(--text-5xl) }
+  h2 { font-size: var(--text-4xl) }
+  h3 { font-size: var(--text-2xl) }
+  ::placeholder { color: var(--color-line) }
+  /* วงโฟกัสน้ำเงินหนา 3px ทุกปุ่ม/ลิงก์ (ใช้คีย์บอร์ดได้ทั้งหน้า) */
+  :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 3px; border-radius: 6px }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
+  }
+}
