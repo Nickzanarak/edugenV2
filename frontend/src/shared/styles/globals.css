@@ -100,6 +100,8 @@
   --animate-pop-in: pop-in .45s cubic-bezier(.3, 1.6, .5, 1);       /* ไอคอน ✓ ตอนเอกสารพร้อม */
   --animate-stick: stick .5s cubic-bezier(.3, 1.6, .5, 1) forwards; /* สติกเกอร์หน้าแรก เด้งเข้าครั้งเดียว */
   --animate-toast-in: toast-in .2s ease-out;
+  --animate-enter-right: enter-right .32s ease-out;                 /* หน้าเข้าสู่ระบบ: สลับไปแท็บสมัคร เนื้อการ์ดเลื่อนมาจากขวา */
+  --animate-enter-left: enter-left .32s ease-out;                   /* สลับกลับแท็บเข้าสู่ระบบ เลื่อนมาจากซ้าย */
 
   @keyframes slide { 0% { left: -35% } 100% { left: 100% } }
   @keyframes beat { 50% { scale: 1.08 } }
@@ -113,6 +115,8 @@
     to { opacity: 1; transform: rotate(var(--r)) }
   }
   @keyframes toast-in { from { scale: .94; opacity: 0 } }
+  @keyframes enter-right { from { opacity: 0; translate: 40px 0 } }
+  @keyframes enter-left { from { opacity: 0; translate: -40px 0 } }
 }
 
 /* กล่องเนื้อหากลางจอ: ขอบซ้ายขวา 28px (จอแคบ 18px) · ความกว้างใส่แยก เช่น "wrap max-w-page" */
@@ -131,6 +135,8 @@
   h2 { font-size: var(--text-4xl) }
   h3 { font-size: var(--text-2xl) }
   ::placeholder { color: var(--color-line) }
+  /* Edge มีปุ่มตาของตัวเองในช่องรหัสผ่าน · ซ่อนไว้ เพราะเรามีปุ่ม "แสดง/ซ่อน" ของเราแล้ว (ไม่งั้นเห็นตา 2 อัน) */
+  input::-ms-reveal, input::-ms-clear { display: none }
   /* วงโฟกัสน้ำเงินหนา 3px ทุกปุ่ม/ลิงก์ (ใช้คีย์บอร์ดได้ทั้งหน้า) */
   :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 3px; border-radius: 6px }
 
