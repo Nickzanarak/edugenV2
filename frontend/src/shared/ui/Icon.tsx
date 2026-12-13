@@ -11,6 +11,7 @@ const PATHS = {
   next: <path d="m9.5 6 6 6-6 6" />,
   down: <path d="m6 9.5 6 6 6-6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   upload: <><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9" /><path d="M4.5 14.5V19.5h15v-5" /></>,
   check: <path d="M4.5 12.5l5 5L19.5 7" />,
   x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
