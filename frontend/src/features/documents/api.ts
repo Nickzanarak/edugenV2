@@ -108,6 +108,16 @@ export function useDocument(docId: string) {
   return useQuery({ queryKey: docKeys.one(docId), queryFn: () => getDocument(docId) });
 }
 
+/**
+ * เครื่องมือเปลี่ยนปก (สรุปเสร็จ · ข้อสอบเพิ่ม/ส่ง · ถาม · บันทึกโน้ต) → แก้ปกที่จำไว้ทันทีด้วยค่าที่รู้แล้ว (ไม่ยิง API)
+ * แล้วบอกว่ารายการเอกสารเก่าแล้ว (exact = ไม่โดนปกตัวอื่น · โหลดใหม่ตอนเปิดหน้ารายการ)
+ * ไม่ใช้ invalidate ปก เพราะหน้าเครื่องมือเทียบค่ากับปกทุกครั้งที่เปลี่ยน ถ้าหลังบ้านตอบไม่ตรงจะโหลดวนไม่จบ
+ */
+export function patchCover(qc: QueryClient, docId: string, patch: Partial<DocCover>): void {
+  qc.setQueryData<DocCover>(docKeys.one(docId), (d) => (d ? { ...d, ...patch } : d));
+  void qc.invalidateQueries({ queryKey: docKeys.list, exact: true });
+}
+
 /** แก้แถวในรายการที่จำไว้ (เปลี่ยนชื่อ / ลบ) โดยไม่ต้องโหลดใหม่ */
 export function patchListCache(qc: QueryClient, fn: (items: DocListItem[]) => DocListItem[]): void {
   qc.setQueryData<InfiniteData<DocList, string | null>>(docKeys.list, (data) =>

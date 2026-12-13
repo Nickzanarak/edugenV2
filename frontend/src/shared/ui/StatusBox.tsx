@@ -142,7 +142,7 @@ export function RunningState({ label, startedAt, title, steps, color = "blue", c
       <Tag icon="clock">{label} ผ่านไป {sec} วินาที</Tag>
       <h2 className="text-3xl">{title}</h2>
       <RunBar color={color} />
-      {steps && <Steps items={steps} />}
+      {steps && <Steps items={steps} color={color} />}
       {children}
     </section>
   );
