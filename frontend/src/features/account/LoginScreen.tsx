@@ -46,6 +46,7 @@ export function LoginScreen() {
   const [mode, setMode] = useState<Mode>("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState(""); // ยืนยันรหัสผ่าน (แท็บสมัครเท่านั้น)
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -58,6 +59,7 @@ export function LoginScreen() {
 
   const switchMode = (m: Mode) => {
     setMode(m);
+    setConfirm("");
     setError(null);
   };
 
@@ -67,6 +69,9 @@ export function LoginScreen() {
     if (!em || !password) return setError("กรอกอีเมลและรหัสผ่าน");
     if (!em.includes("@")) return setError("กรอกอีเมลให้ถูกรูปแบบ");
     if (up && password.length < 6) return setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+    // สมัคร: รหัสผ่าน 2 ช่องต้องตรงกันทุกตัว ถึงจะส่งไปสร้างบัญชี (เจ้าของขอ 2026-12-12)
+    if (up && !confirm) return setError("กรอกรหัสผ่านอีกครั้งในช่องยืนยันรหัสผ่าน");
+    if (up && confirm !== password) return setError("รหัสผ่านกับยืนยันรหัสผ่านไม่ตรงกัน");
     setError(null);
     setBusy(true);
     try {
@@ -120,6 +125,20 @@ export function LoginScreen() {
             />
             {up && <span className={HINT} id="pw-hint">อย่างน้อย 6 ตัวอักษร</span>}
           </label>
+          {up && (
+            <label className={LABEL}>
+              ยืนยันรหัสผ่าน
+              <input
+                className={INPUT}
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                aria-describedby="pw2-hint"
+              />
+              <span className={HINT} id="pw2-hint">พิมพ์รหัสผ่านเดิมอีกครั้ง</span>
+            </label>
+          )}
           {error && <ErrorBox>{error}</ErrorBox>}
           <Button type="submit" tone="blue" size="lg" disabled={busy}>
             {busy ? "กำลังตรวจสอบ…" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
