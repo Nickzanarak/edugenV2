@@ -1,6 +1,6 @@
-// /docs/[docId]/qa  แท็บถาม-ตอบ · ทำในรอบ 4ข (ตอนนี้เป็นที่วางชั่วคราว)
-import { TabPlaceholder } from "@/features/documents/TabPlaceholder";
+// /docs/[docId]/qa  แท็บถาม-ตอบ (02 §5.8) · หัวเอกสาร + แท็บมาจาก layout
+import { QaScreen } from "@/features/qa/QaScreen";
 
 export default function Page() {
-  return <TabPlaceholder name="ถาม-ตอบ" icon="qa" tint="sky" />;
+  return <QaScreen />;
 }

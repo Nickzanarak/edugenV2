@@ -1,5 +1,5 @@
 // ไอคอนเส้น วาดเอง (02 §4.4) · ไม่ใช้อีโมจิ เพราะแต่ละเครื่องวาดไม่เหมือนกัน และสีอีโมจิตีกับสีเครื่องมือ
-// 21 ตัวแรกมาจากภาพตัวอย่าง (mockups/v2/app.js ตัวแปร ICONS) · retry เพิ่มในแชท 4
+// 21 ตัวแรกมาจากภาพตัวอย่าง (mockups/v2/app.js ตัวแปร ICONS) · retry minus eye eyeOff download เพิ่มในแชท 4
 import type { ReactNode } from "react";
 
 const PATHS = {
@@ -13,6 +13,7 @@ const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   upload: <><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9" /><path d="M4.5 14.5V19.5h15v-5" /></>,
+  download: <><path d="M12 4.5V15M7.5 10.5 12 15l4.5-4.5" /><path d="M4.5 14.5V19.5h15v-5" /></>,
   check: <path d="M4.5 12.5l5 5L19.5 7" />,
   x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   find: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M8.5 11h5" /></>,
