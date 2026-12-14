@@ -5,11 +5,14 @@
 // - รูปบางหน้าอ่านไม่สำเร็จ (visionFailedPages) = บรรทัดเตือน ไม่ใช่กล่องพัง (เอกสารใช้งานได้)
 // - สภาพ: กำลังโหลด (แถบเทา) · ไม่พบเอกสาร (ลบแล้ว / ไม่ใช่ของผู้ใช้คนนี้) · โหลดไม่สำเร็จ + ลองใหม่
 // อยู่ใน layout จึงไม่โหลดซ้ำตอนสลับแท็บ
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { getQuiz, quizKeys, type DocQuiz } from "@/features/quiz/api";
 import { errorCode } from "@/shared/api/client";
 import { errorText } from "@/shared/api/errors";
+import { POLL_MS } from "@/shared/api/job";
 import { thaiDate } from "@/shared/format";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Chip } from "@/shared/ui/Chip";
@@ -22,7 +25,11 @@ import { useDocument, type DocCover } from "./api";
 export type TabKey = "summary" | "quiz" | "qa" | "note";
 
 // สีของแต่ละแท็บ · tab = ตอนเปิดอยู่ (aria-current) แท็บทั้งก้อนเป็นสีเครื่องมือ · ic = กล่องไอคอน
-const TABS: { key: TabKey; label: string; icon: IconName; tab: string; ic: string; status: (d: DocCover) => string }[] = [
+// status: บรรทัดสถานะใต้ชื่อแท็บ · quiz = ข้อสอบที่แท็บข้อสอบโหลดไว้แล้ว (ยังไม่เคยเปิดแท็บข้อสอบ = undefined ใช้ตัวเลขบนปก)
+const TABS: {
+  key: TabKey; label: string; icon: IconName; tab: string; ic: string;
+  status: (d: DocCover, quiz: DocQuiz | undefined) => string;
+}[] = [
   {
     key: "summary", label: "สรุป", icon: "sum",
     tab: "aria-[current=page]:bg-sun aria-[current=page]:border-sun-dk aria-[current=page]:shadow-sun-dk", ic: "bg-sun border-sun-dk",
@@ -31,7 +38,12 @@ const TABS: { key: TabKey; label: string; icon: IconName; tab: string; ic: strin
   {
     key: "quiz", label: "ข้อสอบ", icon: "quiz",
     tab: "aria-[current=page]:bg-pink aria-[current=page]:border-pink-dk aria-[current=page]:shadow-pink-dk", ic: "bg-pink border-pink-dk",
-    status: (d) => (d.quizStats.questionCount > 0 ? `${d.quizStats.questionCount} ข้อ` : "ยังไม่มี"),
+    status: (d, quiz) => {
+      // ปกไม่รู้ว่ากำลังออกข้อสอบ (หลังบ้านเก็บสถานะงานไว้ที่ข้อสอบ) → ดูจากข้อสอบที่โหลดไว้ · ไม่งั้นออกครั้งแรกจะขึ้น "ยังไม่มี"
+      if (quiz?.job?.status === "running") return "กำลังออก";
+      const n = quiz ? quiz.questions.length : d.quizStats.questionCount;
+      return n > 0 ? `${n} ข้อ` : "ยังไม่มี";
+    },
   },
   {
     key: "qa", label: "ถาม-ตอบ", icon: "qa",
@@ -52,6 +64,23 @@ const TOOL =
   "font-head font-medium text-md transition-[translate,box-shadow] duration-[80ms] active:translate-y-1 active:shadow-edge-1 " +
   "max-md:gap-2 max-md:px-2.5 max-md:py-2";
 
+/**
+ * ข้อสอบที่แท็บข้อสอบโหลดไว้แล้ว ไว้ทำบรรทัดสถานะ "กำลังออก" / "8 ข้อ" · ไม่โหลดเองถ้ายังไม่เคยเปิดแท็บข้อสอบ
+ * กำลังออกข้อสอบแล้วย้ายไปแท็บอื่น (แท็บข้อสอบเลิกถาม) = ตัวนี้ถามต่อทุก 2.5 วิ จนเสร็จ ป้ายจึงเปลี่ยนเป็นจำนวนข้อเอง
+ * อยู่แท็บข้อสอบ = ไม่ถาม (แท็บข้อสอบถามอยู่แล้ว จะได้ไม่ยิงซ้ำ 2 ชุด)
+ */
+function useQuizPeek(docId: string, tab: TabKey): DocQuiz | undefined {
+  const running = (q: { state: { data?: DocQuiz } }) => tab !== "quiz" && q.state.data?.job?.status === "running";
+  const peek = useQuery({
+    queryKey: quizKeys.one(docId),
+    queryFn: () => getQuiz(docId),
+    enabled: running,
+    refetchInterval: (q) => (running(q) ? POLL_MS : false),
+    refetchIntervalInBackground: true,
+  });
+  return peek.data;
+}
+
 function BackLink() {
   return (
     <Link className="inline-flex items-center gap-1 justify-self-start py-1 pr-2 font-medium hover:underline hover:underline-offset-4" href="/docs">
@@ -65,6 +94,7 @@ export function DocShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
   const tab = (pathname.split("/")[3] ?? "summary") as TabKey;
   const doc = useDocument(docId);
+  const quiz = useQuizPeek(docId, tab);
 
   const tabLabel = TABS.find((t) => t.key === tab)?.label ?? "";
   useEffect(() => {
@@ -133,7 +163,7 @@ export function DocShell({ children }: { children: ReactNode }) {
                 <span>
                   {t.label}
                   <small className="block font-body font-medium text-xs leading-[1.2] text-ink2 group-aria-[current=page]:text-ink max-md:hidden">
-                    {t.status(d)}
+                    {t.status(d, quiz)}
                   </small>
                 </span>
               </Link>

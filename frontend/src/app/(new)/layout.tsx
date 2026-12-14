@@ -3,6 +3,7 @@
 // สีมืดของหน้าเดิมจึงไม่ปนกับธีมขาว · ลบ (old) ในรอบ 4ค แล้วกลุ่มนี้ย้ายขึ้นไปเป็น src/app ปกติได้
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { ScrollReset } from "@/shared/layout/ScrollReset";
 import { TopBar } from "@/shared/layout/TopBar";
 import { Providers } from "@/shared/Providers";
 import { bodyFont, headFont } from "@/shared/styles/fonts";
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <Providers>
           <TopBar />
+          <ScrollReset />
           {children}
         </Providers>
       </body>

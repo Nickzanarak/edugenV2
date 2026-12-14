@@ -288,7 +288,8 @@ function DeleteSetDialog({ set, onClose, onDeleted }: { set: BankSet | null; onC
   return (
     <Dialog open={!!set} onClose={close} alert busy={del.isPending} title={<>ลบชุด “{set?.title}” ใช่ไหม</>}>
       <p>{n > 0 ? <>ข้อสอบ <b className="font-semibold">{n} ข้อ</b> ในชุดนี้จะถูกลบไปด้วย และกู้คืนไม่ได้</> : "ชุดนี้ยังไม่มีข้อสอบ ลบแล้วกู้คืนไม่ได้"}</p>
-      <NoteBox icon="file">เอกสารต้นทางและข้อสอบในหน้าเอกสารไม่ได้รับผลกระทบ</NoteBox>
+      {/* nowrap: เบราว์เซอร์ตัดคำไทยเป็น "ผลกระ / ทบ" ที่ 853×480 */}
+      <NoteBox icon="file">เอกสารต้นทางและข้อสอบในหน้าเอกสารไม่ได้รับ<span className="whitespace-nowrap">ผลกระทบ</span></NoteBox>
       {del.isError && <ErrorBox>ลบไม่สำเร็จ · {errorText(del.error, TITLE_ERROR)}</ErrorBox>}
       <DialogActions>
         <Button onClick={close} disabled={del.isPending}>ยกเลิก</Button>

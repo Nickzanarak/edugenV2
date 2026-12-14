@@ -113,7 +113,8 @@ export function LoginScreen() {
   };
 
   return (
-    <main className="wrap max-w-wide grid grid-cols-[1fr_440px] gap-14 items-center pt-14 pb-20 max-md:grid-cols-1 max-md:gap-7 max-md:pt-7.5">
+    // short: (จอเตี้ย 1280×720) บีบระยะบน + ระยะในการ์ด ให้ปุ่ม "สมัครสมาชิก" อยู่ในจอโดยไม่ต้องเลื่อน
+    <main className="wrap max-w-wide grid grid-cols-[1fr_440px] gap-14 items-center pt-14 pb-20 short:pt-4 max-md:grid-cols-1 max-md:gap-7 max-md:pt-7.5">
       <section>
         <h1 className="text-[2.4rem] leading-[1.3] max-w-[14ch] max-md:text-[2rem]">เก็บชีท สรุป และข้อสอบไว้ที่เดียว</h1>
         <p className="mt-3.5 text-ink2 max-w-[40ch] text-[1.08rem]">เข้าสู่ระบบเพื่ออัปโหลดเอกสาร ระบบจะเก็บทุกอย่างไว้ให้ กลับมาทำต่อได้ทุกเมื่อ</p>
@@ -130,14 +131,14 @@ export function LoginScreen() {
       </section>
 
       <div className="grid gap-5">
-        <form className="grid gap-4 p-7 bg-white border-[2.5px] border-ink rounded-5xl shadow-edge-7 shadow-ink overflow-hidden" onSubmit={submit} noValidate>
+        <form className="grid gap-4 p-7 short:gap-3 short:p-6 bg-white border-[2.5px] border-ink rounded-5xl shadow-edge-7 shadow-ink overflow-hidden" onSubmit={submit} noValidate>
           <div className="relative grid grid-cols-2 gap-2.5" role="tablist" aria-label="เข้าสู่ระบบหรือสมัคร">
             <span aria-hidden="true" className={`${PILL} ${up ? "translate-x-[calc(100%+10px)]" : "translate-x-0"}`} />
             <button type="button" role="tab" aria-selected={!up} className={TAB} onClick={() => switchMode("in")}>เข้าสู่ระบบ</button>
             <button type="button" role="tab" aria-selected={up} className={TAB} onClick={() => switchMode("up")}>สมัครสมาชิก</button>
           </div>
 
-          <div className={`grid gap-4 ${enter ? ENTER[enter] : ""}`}>
+          <div className={`grid gap-4 short:gap-3 ${enter ? ENTER[enter] : ""}`}>
             <h2>{up ? "สร้างบัญชีใหม่" : "ยินดีต้อนรับกลับมา"}</h2>
             <label className={LABEL}>
               อีเมล
@@ -158,7 +159,7 @@ export function LoginScreen() {
                   -mx-1.5/px-1.5 เผื่อที่ให้วงโฟกัส ไม่ให้ถูกตัดขอบตอนซ่อนส่วนเกิน */}
               <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${up ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} inert={!up}>
                 <div className="min-h-0 overflow-hidden -mx-1.5">
-                  <div className="pt-4 px-1.5">
+                  <div className="pt-4 short:pt-3 px-1.5">
                     <PasswordField
                       key={`pw2-${mode}`}
                       label="ยืนยันรหัสผ่าน"
@@ -175,7 +176,8 @@ export function LoginScreen() {
             <Button type="submit" tone="blue" size="lg" disabled={busy}>
               {busy ? "กำลังตรวจสอบ…" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
             </Button>
-            <p className={HINT}>{up ? 'มีบัญชีแล้ว กด "เข้าสู่ระบบ" ด้านบน' : 'ยังไม่มีบัญชี กด "สมัครสมาชิก" ด้านบน'}</p>
+            {/* จอเตี้ย: ซ่อนบรรทัดนี้ (ซ้ำกับแท็บด้านบน) การ์ดทั้งใบจะได้อยู่ในจอ */}
+            <p className={`${HINT} short:hidden`}>{up ? 'มีบัญชีแล้ว กด "เข้าสู่ระบบ" ด้านบน' : 'ยังไม่มีบัญชี กด "สมัครสมาชิก" ด้านบน'}</p>
           </div>
         </form>
 

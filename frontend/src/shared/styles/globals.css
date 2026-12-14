@@ -126,6 +126,9 @@
   @keyframes rise { from { opacity: 0; translate: 0 8px } }
 }
 
+/* short: = จอกว้างแต่เตี้ย (โปรเจกเตอร์ 1280×720) ใช้บีบระยะแนวตั้ง · เฉพาะจอกว้าง ≥ 900px ไม่ทับกฎ max-md: ของจอแคบ */
+@custom-variant short (@media (width >= 900px) and (height <= 800px));
+
 /* กล่องเนื้อหากลางจอ: ขอบซ้ายขวา 28px (จอแคบ 18px) · ความกว้างใส่แยก เช่น "wrap max-w-page" */
 @utility wrap {
   margin-inline: auto;

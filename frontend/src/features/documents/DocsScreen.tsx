@@ -50,7 +50,8 @@ export function DocsScreen() {
     body = (
       <ErrorState tag="โหลดรายการไม่สำเร็จ" title="ดึงรายการเอกสารไม่ได้ตอนนี้"
         actions={<Button tone="blue" onClick={() => void list.refetch()}><Icon name="retry" />ลองใหม่</Button>}>
-        <p>เอกสารของคุณยังอยู่ครบ แค่ดึงรายการไม่สำเร็จ · {errorText(list.error)}</p>
+        {/* list_failed ข้อความกลางเขียน "ดึงรายการไม่สำเร็จ" ซ้ำกับประโยคหน้า → ใช้ข้อความสั้นแทน */}
+        <p>เอกสารของคุณยังอยู่ครบ แค่ดึงรายการไม่สำเร็จ · {errorText(list.error, { list_failed: "กดลองใหม่อีกครั้ง" })}</p>
       </ErrorState>
     );
   } else if (!items.length) {

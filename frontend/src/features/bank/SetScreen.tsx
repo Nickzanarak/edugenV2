@@ -274,7 +274,8 @@ function DeleteQuestionDialog({ setId, q, onClose, onDeleted }: {
   return (
     <Dialog open={!!q} onClose={close} alert busy={del.isPending} title="ลบข้อนี้ใช่ไหม">
       <p className="px-3.5 py-2.5 rounded-lg bg-wash font-medium line-clamp-3 [overflow-wrap:anywhere]">{q?.question}</p>
-      <p>ข้อนี้จะหายจากชุดนี้ และกู้คืนไม่ได้ · ข้อสอบในหน้าเอกสารไม่ได้รับผลกระทบ</p>
+      {/* nowrap: เบราว์เซอร์ตัดคำไทยเป็น "ผลกระ / ทบ" */}
+      <p>ข้อนี้จะหายจากชุดนี้ และกู้คืนไม่ได้ · ข้อสอบในหน้าเอกสารไม่ได้รับ<span className="whitespace-nowrap">ผลกระทบ</span></p>
       {del.isError && (
         <ErrorBox>ลบไม่สำเร็จ · {errorText(del.error, { set_not_found: "ไม่พบชุดนี้แล้ว อาจถูกลบไป" })}</ErrorBox>
       )}
