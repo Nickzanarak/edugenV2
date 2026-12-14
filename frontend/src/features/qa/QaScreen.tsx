@@ -184,7 +184,6 @@ export function QaScreen() {
             onKeyDown={onKey}
             placeholder="ถามเกี่ยวกับเอกสารนี้"
             aria-invalid={tooLong || undefined}
-            aria-describedby="qa-hint"
             className={
               "flex-1 min-h-15.5 max-h-48 px-4 py-3 bg-white border-2 rounded-2xl text-md resize-none [field-sizing:content] " +
               (tooLong ? "border-bad" : "border-line focus:border-sky-dk")
@@ -197,7 +196,6 @@ export function QaScreen() {
             คำถามยาวเกิน {QUESTION_MAX.toLocaleString("en-US")} ตัวอักษร (ตอนนี้ {text.length.toLocaleString("en-US")}) ตัดให้สั้นลงก่อนถาม
           </FieldError>
         )}
-        <p id="qa-hint" className="mt-2 text-ink2 text-sm">EduGen จำคำถามก่อนหน้าได้ 5 ข้อ ถามต่อเนื่องได้เลย</p>
       </form>
     </div>
   );

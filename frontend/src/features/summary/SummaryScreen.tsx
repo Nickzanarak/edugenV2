@@ -99,7 +99,7 @@ export function SummaryScreen() {
       <RunningState label="กำลังสรุป" startedAt={job.startedAt} title="EduGen กำลังอ่านเอกสารของคุณ" color="sun"
         steps={runSteps(job.step, doc)}>
         {summary.isError && <WarnLine>เช็กสถานะไม่สำเร็จชั่วคราว ระบบจะลองใหม่เอง</WarnLine>}
-        <p className="text-ink2">ไปทำอย่างอื่นหรือปิดหน้านี้ได้ งานยังทำต่อ กลับมาดูที่หน้าสรุปได้เลย</p>
+        <p className="text-ink2">กรุณารอสักครู่</p>
       </RunningState>
     );
   }

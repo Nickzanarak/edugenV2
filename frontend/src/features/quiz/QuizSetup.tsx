@@ -78,7 +78,7 @@ export function QuizSetup({ questions, initial, empty, pending, error, onStart, 
           <Tile name="quiz-mode" checked={mode === "source"} onPick={() => setMode("source")}
             title="ถามจากเนื้อหา" hint="ถามสิ่งที่อยู่ในเอกสาร" />
           <Tile name="quiz-mode" checked={mode === "applied"} onPick={() => setMode("applied")}
-            title="ประยุกต์" hint="นำเนื้อหาไปใช้กับโจทย์ใหม่ รอนานกว่าราว 2–3 เท่า" />
+            title="ประยุกต์" hint="นำเนื้อหาไปใช้กับโจทย์ใหม่" />
         </div>
       </Group>
 

@@ -204,7 +204,7 @@ export function QuizScreen() {
       <RunningState label="กำลังออกข้อสอบ" startedAt={job.startedAt} title={runTitle(job)} steps={runSteps(job)} color="pink">
         {quiz.isError && <WarnLine>เช็กสถานะไม่สำเร็จชั่วคราว ระบบจะลองใหม่เอง</WarnLine>}
         {job.mode === "applied" && <p className="font-medium">โจทย์ประยุกต์ใช้เวลานานกว่าปกติราว 2–3 เท่า</p>}
-        <p className="text-ink2">ไปทำอย่างอื่นหรือปิดหน้านี้ได้ งานยังทำต่อ กลับมาที่หน้าข้อสอบเพื่อดูผล</p>
+        <p className="text-ink2">กรุณารอสักครู่</p>
       </RunningState>
     );
   } else if (job?.status === "error" && seenError !== job.startedAt && view !== "setup") {
