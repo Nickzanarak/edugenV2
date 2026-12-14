@@ -1,6 +1,6 @@
 # แผนที่โค้ด (หลังบ้าน)
 
-> เขียนรอบ ก1 (2026-12-09) · ส่วนหน้าเว็บ แชท 4 เติมท้ายไฟล์
+> เขียนรอบ ก1 (2026-12-09) · ส่วนหน้าเว็บ แชท 4 เติมท้ายไฟล์ · **รอบ 4ค (2026-12-14) ลบทางเดิมของหลังบ้านและหน้าเว็บเดิมแล้ว** ตารางข้างล่างเป็นของที่เหลืออยู่จริง
 > ใช้ตอนสอบ: กรรมการถามบทไหน เปิดโฟลเดอร์ชื่อนั้น
 
 ## หลักการ
@@ -18,25 +18,27 @@
 
 | โฟลเดอร์ `app/` | เรื่อง | ไฟล์ข้างใน | lean.md | URL ตอนนี้ |
 |---|---|---|---|---|
-| `reading/` | 1 อ่าน PDF (ข้อความ + รูปผ่าน vision) | `routes.py` (ประตูเก่า) · `pdf_reader.py` (ตัวอ่านจริง รอบ ข) | 4.2 | `/pdf/extract` (เก่า) |
-| `chunking/` | 2 แบ่งก้อนตามเรื่อง | `chunking.py` (ตัวเก่า สรุป/ข้อสอบ/ถาม-ตอบเดิมยังใช้) · `topic_chunker.py` (ตัวใหม่ ≤15 ก้อน รอบ ข) | 4.3 | (ไม่มี ใช้ภายใน) |
-| `summary/` | 3 สรุป (Map-Reduce) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `summarize_service.py` (ตัวเก่า `/summarize`) · `doc_prompts.py` (prompt + สูตรงบ รอบ ค) · `doc_summary.py` (ตัวสรุปใหม่ อ่านกล่องก้อน รอบ ค) | 4.4 | `/summarize` (เก่า) · `/documents/{docId}/summary` |
-| `quiz/` | 4 ข้อสอบ (ปกติ + ประยุกต์) | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `quiz_service.py` (ตัวเก่า เหลือโหมดปกติ + ตัวสร้าง prompt ที่ตัวใหม่ใช้ร่วม) · `doc_quiz.py` (ข้อสอบแบบใหม่: ช่อง `slots/quiz` งาน ตอบ ส่ง ทำใหม่ รอบ ง) · `generator.py` (ตัวออกข้อโหมดปกติใหม่ รอบ ง) · `applied.py` (ตัวออกข้อโหมดประยุกต์ใหม่: ออกข้อปกติแล้วแปลง รอบ ง) · `shuffle.py` (สลับตัวเลือกที่หลังบ้าน รอบ ง) · `nlp.py` (กันข้อซ้ำ) · `safe_math.py` (เช็กเลข) · `prompts/` (`source.py` โหมดปกติ · `convert.py` แปลงเป็นข้อประยุกต์ · `__init__.py` ชื่อโหมด + บรรทัดระดับความยาก) | 4.5, 5 | `/quiz/topics` `/quiz/mcq` `/quiz/tf` (เก่า) · `/documents/{docId}/quiz…` |
-| `qa/` | 5 ถาม-ตอบ | `routes.py` (ประตูเก่า + ใหม่) · `models.py` · `qa_service.py` (ตัวเก่า `/qa` ไม่เปลี่ยน) · `doc_qa.py` (ถาม-ตอบแบบใหม่ที่จำบริบท: เลือกรายเรื่อง เช็กว่าตอบครบ + เก็บตก บันทึก `qa` รอบ จ) · `doc_prompts.py` (prompt ถาม-ตอบ 5 ตัว ทางเก่าและใหม่ใช้ร่วม รอบ จ) | 4.6 | `/qa` (เก่า) · `/documents/{docId}/qa` |
-| `bank/` | 6 คลังข้อสอบ + ส่งออก PDF | `routes.py` (ประตูเก่า + `sets_router` ใหม่) · `models.py` · `bank_service.py` (คลังเก่า แฟ้มเดียวทั้งรายการ) · `sets_service.py` (คลังแบบใหม่ `bankSets` ชุดละแฟ้ม ข้อละแฟ้ม รอบ ฉ) · `export.py` (สร้าง PDF ใช้ร่วม เก่า + ใหม่) | 6 | `/bank/questions` `/bank/quizzes` `/export/quizzes` (เก่า) · `/bank/sets…` `/export/sets/{setId}` |
-| `history/` | 7 ประวัติ + โน้ต | `routes.py` (ประตูเก่า + `doc_router` โน้ตใหม่) · `models.py` · `history_service.py` (ประวัติเก่า) · `notes.py` (โน้ตเก่า) · `doc_note.py` (โน้ตแบบใหม่ใต้เอกสาร `slots/note` รอบ ฉ) | 7 | `/history/...` `/notes/...` (เก่า) · `/documents/{docId}/note` |
+| `reading/` | 1 อ่าน PDF (ข้อความ + รูปผ่าน vision) | `pdf_reader.py` (ตัวอ่าน รอบ ข · ไม่มีประตูของตัวเอง `documents/` เรียกใช้) | 4.2 | (ไม่มี ใช้ภายใน · `/pdf/extract` ลบแล้วรอบ 4ค) |
+| `chunking/` | 2 แบ่งก้อนตามเรื่อง | `topic_chunker.py` (ตัวแบ่งก้อน ≤15 ก้อน ทำครั้งเดียวตอนอัปโหลด รอบ ข) · `chunking.py` (ตัวช่วยป้าย `[หน้า X]`: สารบัญย่อหน้าละ 160 ตัว · สารบัญเรื่องละ 400 ตัว · ช่วงหน้า · เลือกเนื้อหากระจาย · ตัวแบ่งก้อนเดิม ≤8 ก้อนลบแล้วรอบ 4ค) | 4.3 | (ไม่มี ใช้ภายใน) |
+| `summary/` | 3 สรุป (Map-Reduce) | `routes.py` · `models.py` · `doc_prompts.py` (prompt + สูตรงบ รอบ ค) · `doc_summary.py` (ตัวสรุป อ่านกล่องก้อน เก็บผล Map ลงกล่อง รอบ ค) · `summarize_service.py` (เหลือแค่ตัวกรองตัวเลขที่ `doc_summary` ยืม · Map-Reduce เดิมลบแล้วรอบ 4ค) | 4.4 | `/documents/{docId}/summary` |
+| `quiz/` | 4 ข้อสอบ (ปกติ + ประยุกต์) | `routes.py` · `models.py` · `doc_quiz.py` (ช่อง `slots/quiz` งาน ตอบ ส่ง ทำใหม่ รอบ ง) · `generator.py` (ตัวออกข้อโหมดปกติ แบ่งข้อให้ก้อน รอบ ง) · `applied.py` (โหมดประยุกต์: ออกข้อปกติแล้วแปลง รอบ ง) · `quiz_service.py` (เหลือตัวประกอบ prompt โหมดปกติ แช่แข็ง + ตัวตรวจข้อ · ทางเดิมลบแล้วรอบ 4ค) · `shuffle.py` (สลับตัวเลือก) · `nlp.py` (กันข้อซ้ำ) · `safe_math.py` (เช็กเลข) · `prompts/` (`source.py` โหมดปกติ · `convert.py` แปลงเป็นข้อประยุกต์ · `__init__.py` ชื่อโหมด + บรรทัดระดับความยาก) | 4.5, 5 | `/documents/{docId}/quiz…` |
+| `qa/` | 5 ถาม-ตอบ | `routes.py` · `models.py` · `doc_qa.py` (ถาม-ตอบที่จำบริบท: เลือกรายเรื่อง เช็กว่าตอบครบ + เก็บตก บันทึก `qa` รอบ จ) · `doc_prompts.py` (prompt ถาม-ตอบ 5 ตัว รอบ จ) · `qa_service.py` (เหลือแค่ตัวแยกบรรทัดหน้าอ้างอิง + จัดรูปเลขหน้าที่ `doc_qa` ยืม · ทางเดิมลบแล้วรอบ 4ค) | 4.6 | `/documents/{docId}/qa` |
+| `bank/` | 6 คลังข้อสอบ + ส่งออก PDF | `routes.py` (`sets_router`) · `models.py` · `sets_service.py` (คลัง `bankSets` ชุดละแฟ้ม ข้อละแฟ้ม รอบ ฉ) · `export.py` (สร้าง PDF) · คลังเดิม `bank_service.py` ลบแล้วรอบ 4ค | 6 | `/bank/sets…` · `/export/sets/{setId}` |
+| `history/` | 7 โน้ต | `routes.py` (`doc_router`) · `models.py` · `doc_note.py` (โน้ตใต้เอกสาร `slots/note` รอบ ฉ) · ประวัติ/โน้ตเดิม (`history_service.py` `notes.py`) ลบแล้วรอบ 4ค · หน้าที่ "ประวัติ" ตอนนี้คือรายการเอกสารใน `documents/` | 7 | `/documents/{docId}/note` |
 | `documents/` | 1–2 สร้างเอกสาร (อ่าน → แบ่งก้อนครั้งเดียว → บันทึก) + ปกแฟ้ม · รายการ เปลี่ยนชื่อ ลบ (แทนแถบประวัติ รอบ ฉ) | `routes.py` · `models.py` · `document_service.py` | (ใหม่) | `/documents` (POST สร้าง · GET รายการ) · `/documents/{docId}` (GET · PATCH · DELETE) |
 | `jobs/` | สถานะงานเบื้องหลัง (จองงาน กันกดซ้ำ ค้างเกิน 10 นาที = พัง) ใช้ร่วมสรุป + ข้อสอบ | `job_service.py` · `models.py` (`JobOut`) | (ใหม่) | (ไม่มี ใช้ภายใน) |
 | `db/` | 8 ฐานข้อมูล (Firestore) | `firebase.py` · `documents.py` (ปกแฟ้ม + ท่อน + กล่องก้อน รอบ ข · เก็บผล Map ลงกล่อง รอบ ค · เก็บหัวข้อคำใบ้ลงกล่อง รอบ ง · รายการปกทีละหน้า + ลบทั้งกิ่ง รอบ ฉ) | 7 | — |
-| `shared/` | ของใช้ร่วม | `config.py` (ตั้งค่า .env) · `security.py` (ล็อกอิน) · `ai_service.py` (ตัวเรียก AI · `create_once` ของงานเบื้องหลัง) · `text.py` (ทำความสะอาดข้อความ) · `timing.py` (จับเวลา) · `health.py` (`/health`) · `schemas.py` (กล่อง "เนื้อหา" ที่สรุปกับข้อสอบใช้ร่วม) | 8 | `/health` |
+| `shared/` | ของใช้ร่วม | `config.py` (ตั้งค่า .env) · `security.py` (ล็อกอิน) · `ai_service.py` (ตัวเรียก AI · `create_once` ของงานเบื้องหลัง) · `text.py` (ทำความสะอาดข้อความ) · `timing.py` (จับเวลา) · `health.py` (`/health`) · `schemas.py` ลบแล้วรอบ 4ค | 8 | `/health` |
 
 นอกโฟลเดอร์เรื่อง:
 - `app/main.py` จุดเปิดแอป ต่อประตูทุกเรื่องเข้าด้วยกัน **มีรายการ URL ครบทุกเส้น** (ห้ามย้าย: Azure เปิดด้วย `app.main:app`)
-- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tests/conftest.py` ตัดตัวต่อ Firestore จริงทุกเทสต์ (รอบ ฉ) · `tools/firestore_cleanup.py` สคริปต์ล้างข้อมูล (ข้อมูลระบบเดิม / บัญชีทดสอบ `test-*` · ค่าเริ่มต้นนับอย่างเดียว · รอบ ฉ) · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน (prompt ประยุกต์ใหม่ตรึงด้วย `tests/test_applied_prompts.py` · prompt ถาม-ตอบตรึงด้วย `tests/test_qa_doc_prompts.py` + `tests/test_qa_old_prompts.py`) · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
+- `tests/` เทสต์อัตโนมัติ (`pytest`) · `tests/fake_firestore.py` Firestore ปลอมของชั้น DB ใหม่ · `tests/conftest.py` ตัดตัวต่อ Firestore จริงทุกเทสต์ (รอบ ฉ) · `tools/firestore_cleanup.py` สคริปต์ล้างข้อมูล (ข้อมูลระบบเดิม / บัญชีทดสอบ `test-*` · ค่าเริ่มต้นนับอย่างเดียว · รอบ ฉ) · `tools/check_prompt.py` เช็กว่า prompt โหมดปกติไม่เปลี่ยน (prompt ประยุกต์ใหม่ตรึงด้วย `tests/test_applied_prompts.py` · prompt ถาม-ตอบตรึงด้วย `tests/test_qa_doc_prompts.py` · prompt แบ่งเรื่องตรึงด้วย md5 ใน `tests/test_topic_chunker.py` · `tests/test_doc_summary.py` เช็กว่าทางเดิมหายจริง) · `fonts/` ฟอนต์ไทยของ PDF ที่ส่งออก
 
-ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` `summary/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py` · `summary/doc_summary.py` ใช้ `jobs/` + `db/documents.py` + `chunking/topic_chunker.py` (นับขนาดเรื่อง) + ตัวกรองตัวเลขใน `summary/summarize_service.py` · `quiz/doc_quiz.py` ใช้ `jobs/` + `db/documents.py` · `quiz/generator.py` ใช้ตัวสร้าง prompt ใน `quiz/quiz_service.py` · `quiz/applied.py` ใช้ `generator.py` + `chunking/topic_chunker.py` (แบ่งหน้า) · `qa/doc_qa.py` ใช้ `db/documents.py` + `chunking/topic_chunker.py` (แบ่งหน้า) + `chunking/chunking.py` (สารบัญ `build_chunk_index` ตัวเดิม) + `jobs/job_service.py` (แค่ตัวช่วย transaction ไม่ได้เป็นงานเบื้องหลัง) + ตัวแยกบรรทัดหน้าอ้างอิงใน `qa/qa_service.py` · `qa/qa_service.py` (ทางเก่า) เรียก prompt จาก `qa/doc_prompts.py` (ข้อความเดิมทุกไบต์) · `bank/sets_service.py` ใช้ `db/documents.py` (อ่านข้อจาก `slots/quiz` · เช็กเอกสารที่มาถูกลบไหม) + `quiz/nlp.py` (กันข้อซ้ำ) + `jobs/job_service.py` (ตัวช่วย transaction) · `history/doc_note.py` และ `documents/document_service.py` ใช้ `jobs/job_service.py` (ตัวช่วย transaction)
+ยืมข้ามเรื่อง (ตั้งใจ): `bank/` ใช้ `quiz/nlp.py` กันข้อซ้ำในคลัง · `qa/` `quiz/` ใช้ `chunking/` · `documents/` ใช้ `reading/pdf_reader.py` + `chunking/topic_chunker.py` + `db/documents.py` · `summary/doc_summary.py` ใช้ `jobs/` + `db/documents.py` + `chunking/topic_chunker.py` (นับขนาดเรื่อง) + ตัวกรองตัวเลขใน `summary/summarize_service.py` · `quiz/doc_quiz.py` ใช้ `jobs/` + `db/documents.py` · `quiz/generator.py` ใช้ตัวสร้าง prompt ใน `quiz/quiz_service.py` (ตัวนั้นใช้ `chunking/chunking.py` เลือกเนื้อหากระจาย) · `quiz/applied.py` ยืมตัวเช็กตัวเลือกต้องห้ามใน `quiz/quiz_service.py` · `quiz/applied.py` ใช้ `generator.py` + `chunking/topic_chunker.py` (แบ่งหน้า) · `qa/doc_qa.py` ใช้ `db/documents.py` + `chunking/topic_chunker.py` (แบ่งหน้า) + `chunking/chunking.py` (สารบัญ `build_chunk_index` ตัวเดิม) + `jobs/job_service.py` (แค่ตัวช่วย transaction ไม่ได้เป็นงานเบื้องหลัง) + ตัวแยกบรรทัดหน้าอ้างอิงใน `qa/qa_service.py` · `bank/sets_service.py` ใช้ `db/documents.py` (อ่านข้อจาก `slots/quiz` · เช็กเอกสารที่มาถูกลบไหม) + `quiz/nlp.py` (กันข้อซ้ำ) + `jobs/job_service.py` (ตัวช่วย transaction) · `history/doc_note.py` และ `documents/document_service.py` ใช้ `jobs/job_service.py` (ตัวช่วย transaction)
 
 ## ที่เก่า → ที่ใหม่ (ไว้แก้ lean.md / สไลด์ที่อ้างที่อยู่เก่า)
+
+> รอบ 4ค ลบไฟล์ปลายทางบางตัวในตารางนี้แล้ว: `reading/routes.py` · `bank/bank_service.py` · `history/history_service.py` · `history/notes.py` · `shared/schemas.py` (ของเดิมดูได้ที่ tag `v0.4.0` หรือ branch `main`)
 
 | เดิม | ใหม่ |
 |---|---|
@@ -63,13 +65,14 @@
 | ง (เสร็จ 2026-12-10) | `quiz/doc_quiz.py` · `quiz/generator.py` · `quiz/shuffle.py` · `quiz/applied.py` · `quiz/prompts/convert.py` (ทางใหม่อยู่ใน `quiz/` แต่ URL ขึ้นต้น `/documents`) · ลบ `prompts/applied_*.py` 4 ไฟล์ + `tools/check_prompt_applied.py` · `quiz_service.py` เหลือโหมดปกติ (1,476 → 451 บรรทัด) |
 | จ (เสร็จ 2026-12-11) | `qa/doc_qa.py` · `qa/doc_prompts.py` (ทางใหม่อยู่ใน `qa/` แต่ URL ขึ้นต้น `/documents`) · prompt ของ `qa_service.py` เดิมย้ายไปเป็นฟังก์ชันใน `doc_prompts.py` (ข้อความเดิม) · `documents/document_service.py` ส่ง `qaCount` |
 | ฉ (เสร็จ 2026-12-11) | `documents/`: รายการเอกสาร เปลี่ยนชื่อ ลบ (ในไฟล์เดิม) · `history/doc_note.py` (โน้ตผูกเอกสาร) · `bank/sets_service.py` (คลังแบบใหม่) · `export.py` แยกตัวช่วย `_pdf_response` (ผลเดิม) + เส้น `/export/sets/{setId}` · `shared/config.py` ปิดโหมด demo บน Azure · `tools/firestore_cleanup.py` · `tests/conftest.py` |
+| 4ค (เสร็จ 2026-12-14) | **ลบทางเดิมทั้งหมด** `/summarize` `/quiz/*` `/qa` `/pdf/extract` `/notes` `/history` `/bank/questions` `/bank/quizzes` `/export/quizzes` · ลบไฟล์ `reading/routes.py` `history/history_service.py` `history/notes.py` `bank/bank_service.py` (`CHOICE_LETTERS` ย้ายไป `sets_service.py`) `shared/schemas.py` · ตัด `quiz_service.py` (451 → 252 บรรทัด) `summarize_service.py` (541 → 88) `qa_service.py` (138 → 39) `chunking.py` (423 → 141) เหลือเฉพาะที่ระบบใหม่ยืม · ลบ `numbered_sentences` ใน `shared/text.py` · เทสต์ 427 → 411 (ลบเทสต์ของทางเดิม 16 ข้อ) · prompt ไม่เปลี่ยน (check_prompt 6/6 + md5) |
 
 อัปเดตตารางนี้ทุกครั้งที่โครงไฟล์เปลี่ยน
 
 ## หน้าเว็บ (`frontend/`)
 
-> เขียนรอบ 4ก (2026-12-11) · อัปเดตรอบ 4ข (2026-12-14: ทุกหน้าทำครบ) · รายละเอียดแต่ละรอบอยู่ใน `04-frontend-notes.md`
-> หน้าเว็บใหม่เรียกเฉพาะทางใหม่ของหลังบ้าน (`/documents…` `/bank/sets…` `/export/sets…`) · หน้าเดิมย้ายไป `/old` (ลบในรอบ 4ค)
+> เขียนรอบ 4ก (2026-12-11) · อัปเดตรอบ 4ข (2026-12-14: ทุกหน้าทำครบ) · รอบ 4ค (2026-12-14: ลบหน้าเว็บเดิม `/old` แล้ว) · รายละเอียดแต่ละรอบอยู่ใน `04-frontend-notes.md`
+> หน้าเว็บเรียกเฉพาะทางของหลังบ้านที่เหลืออยู่ (`/documents…` `/bank/sets…` `/export/sets…`)
 
 ### หลักการ (แบบเดียวกับหลังบ้าน)
 
@@ -79,7 +82,7 @@
   - `api.ts` = ชนิดข้อมูล + คำขอ + react-query hooks ของเรื่องนั้น
   - `*Screen.tsx` = หน้าจอทั้งหน้า · หน้าตาเขียนด้วยคลาส Tailwind ในไฟล์นั้นเลย (ไม่มีไฟล์ CSS ต่อหน้า · เปลี่ยนเป็น Tailwind 2026-12-12)
 - `src/shared/` = **ของใช้ร่วม**: สี/ฟอนต์ (`styles/`) · ชิ้น UI (`ui/`) · ตัวเรียก API + แปลง error (`api/`) · ล็อกอิน (`auth/`) · แถบบน (`layout/`) · วันที่ไทย (`format.ts`)
-- `src/app/(new)/` กับ `src/app/(old)/` = "กลุ่มที่อยู่หน้า" (ชื่อในวงเล็บไม่อยู่ใน URL) แต่ละกลุ่มมีโครงหลักของตัวเอง สีหน้าเดิมกับหน้าใหม่ไม่ปนกัน
+- `src/app/layout.tsx` = โครงหลักทุกหน้า (แถบบน + เลื่อนขึ้นบนสุดเมื่อเปลี่ยนหน้า + Providers) · เดิมแยกกลุ่ม `(new)` / `(old)` รอบ 4ค ลบ `(old)` แล้วย้าย `(new)` ขึ้นมาเป็น `src/app/` ตรง ๆ (URL เหมือนเดิม)
 
 ### URL = หน้าจอ = ไฟล์
 
@@ -95,7 +98,6 @@
 | `/docs/[docId]/note` | โน้ต (§5.9) | `features/history/NoteScreen.tsx` | `GET` `PUT /documents/{docId}/note` | 4ข ✓ |
 | `/bank` | คลังข้อสอบ (§5.10) | `features/bank/BankScreen.tsx` + `ExportDialog.tsx` | `/bank/sets…` · `/export/sets/{setId}` | 4ข ✓ |
 | `/bank/[setId]` | ชุดข้อสอบ (§5.10) | `features/bank/SetScreen.tsx` + `QuestionForm.tsx` + `ExportDialog.tsx` | `/bank/sets/{setId}/questions…` · `/export/sets/{setId}` | 4ข ✓ |
-| `/old` | หน้าเว็บเดิม | `app/(old)/old/page.tsx` + `src/components` `hooks` `services` ฯลฯ | ทางเดิม | ลบใน 4ค |
 
 ### ของใช้ร่วม (`src/shared/`)
 
@@ -114,6 +116,7 @@
 | `auth/firebase.ts` · `session.ts` | เปิด Firebase Auth · บัตรผ่านที่แนบทุกคำขอ (Bearer หรือ `X-User-Id` โหมดทดลอง) |
 | `auth/AuthProvider.tsx` · `RequireAuth.tsx` | สถานะล็อกอิน + ป๊อปอัป "เข้าสู่ระบบก่อนนะ" + ต่ออายุบัตร · กันหน้าที่ต้องเข้าสู่ระบบ |
 | `layout/TopBar.tsx` | แถบบนทุกหน้า |
+| `layout/ScrollReset.tsx` | เปลี่ยนหน้าแล้วเลื่อนขึ้นบนสุด (ยกเว้นกดย้อนกลับ) กันหัวหน้าโดนแถบบนบัง (4ค) |
 | `Providers.tsx` | react-query + ข้อความลอย + ล็อกอิน ครอบทั้งเว็บ |
 | `format.ts` | วันที่ไทย (พ.ศ.) |
 
@@ -123,4 +126,4 @@
 |---|---|
 | 4ก (เสร็จ 2026-12-11) | โครง `src/` ทั้งหมด · `shared/` ครบชุด · `features/account/` · `features/documents/` · ย้ายหน้าเดิมไป `app/(old)/` |
 | 4ข (เสร็จ 2026-12-14) | `features/summary/` · `features/history/` (โน้ต) · `features/quiz/` · `features/qa/` · `features/bank/` · `shared/api/job.ts` · `react-markdown` · ลบ `features/documents/TabPlaceholder.tsx` แล้ว |
-| 4ค | ลบ `app/(old)/` + `src/{components,hooks,services,lib,schemas,types,utils,constants}/` + บรรทัด ignore ใน `eslint.config.mjs` |
+| 4ค (เสร็จ 2026-12-14) | ลบ `app/(old)/` + `src/{components,hooks,services,lib,schemas,types,utils,constants}/` + svg ตัวอย่างใน `public/` + บรรทัด ignore ใน `eslint.config.mjs` · ย้าย `app/(new)/*` → `app/` · ถอด `zod` · Tailwind อ่านทั้ง `src` (`source("../..")`) · เพิ่ม `shared/layout/ScrollReset.tsx` · `globals.css` เพิ่มตัวแปร `short:` (จอกว้างแต่เตี้ย ≤ 800px) |
