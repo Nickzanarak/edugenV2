@@ -330,21 +330,6 @@ def test_new_path_prompt_equals_old_snapshot():
             assert box["p"] == saved[f"{qtype}-{diff}"]
 
 
-def test_topics_prompt_same_text_as_old(monkeypatch):
-    import app.quiz.quiz_service as qs
-    box = {}
-
-    def capture(**kw):
-        box["p"] = kw["messages"][0]["content"]
-        raise RuntimeError("stop")
-
-    monkeypatch.setattr(qs, "client", types.SimpleNamespace(
-        chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=capture))))
-    with pytest.raises(Exception):
-        Q.extract_topics("เนื้อหาสั้น ๆ")
-    assert box["p"] == Q.topics_prompt("เนื้อหาสั้น ๆ")
-
-
 # ---------------------------------------------------------------- ต่อกับงานจริง (doc_quiz)
 
 def test_full_job_with_real_generator(env):

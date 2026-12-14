@@ -1,10 +1,6 @@
 import re
 import json
-from typing import List, Union
-
-def sentences(text: str) -> List[str]: 
-    s = re.split(r"[。.!?]\s+|[\n\r]+", (text or "").strip())
-    return [x.strip() for x in s if x.strip()]
+from typing import Union
 
 def clean_text(text: str) -> str:
     text = re.sub(r"\n{2,}", "\n\n", text or "")
@@ -23,8 +19,3 @@ def safe_json_loads(s: str, fallback: Union[dict, list, None] = None):
         return json.loads(strip_json_fence(s))
     except Exception:
         return fallback if fallback is not None else {}
-
-def numbered_sentences(text: str, max_sentences: int = 800):
-    sents = sentences(text)
-    sents = sents[:max_sentences]
-    return [{"id": i, "text": t} for i, t in enumerate(sents, start=1)]

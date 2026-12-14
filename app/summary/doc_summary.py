@@ -12,7 +12,7 @@
 - ผล Map ที่สำเร็จเก็บในกล่องแล้ว กดใหม่ทำเฉพาะก้อนที่ยังไม่มีผล + Reduce
 - ไม่มีการเอาผลดิบมาต่อกันแทนสรุป (ทางเดิมทำแบบนั้นเงียบ ๆ = A1)
 
-ทางเดิม /summarize (summarize_service.py) ไม่ถูกแก้ ยืมแค่ตัวกรองตัวเลข _clean_data_points
+ยืมตัวกรองตัวเลข _clean_data_points จาก summarize_service.py (ทางเดิม /summarize ลบแล้วรอบ 4ค)
 """
 import json
 import time

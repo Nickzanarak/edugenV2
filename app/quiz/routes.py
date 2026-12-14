@@ -1,47 +1,10 @@
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException
 
 from app.shared.security import get_current_user
-from app.shared.schemas import ContextIn
 from app.quiz import doc_quiz
-from app.quiz.models import DocQuizOut, QuizIn, SubmitResultOut, TopicsOut
-from app.quiz.quiz_service import QuizService
+from app.quiz.models import DocQuizOut, SubmitResultOut
 
-router = APIRouter()
-
-
-@router.post("/topics", response_model=TopicsOut)
-def quiz_topics(body: ContextIn, uid: str = Depends(get_current_user)):
-    topics = QuizService.extract_topics(body.context or "")
-    return {"topics": topics}
-
-
-@router.post("/mcq")
-def quiz_mcq(body: QuizIn, uid: str = Depends(get_current_user)):
-    questions = QuizService.generate_mcq(
-        body.context or "",
-        body.n or 5,
-        body.exclude,
-        body.topics,
-        body.difficulty,
-        body.choices_count,
-        body.mode,
-    )
-    return {"questions": questions}
-
-
-@router.post("/tf")
-def quiz_tf(body: QuizIn, uid: str = Depends(get_current_user)):
-    questions = QuizService.generate_tf(
-        body.context or "",
-        body.n or 5,
-        body.exclude,
-        body.topics,
-        body.difficulty,
-        body.mode,
-    )
-    return {"questions": questions}
-
-# ---------- ข้อสอบแบบใหม่ (รอบ ง) · main.py ต่อด้วย prefix "/documents" ----------
+# ---------- ข้อสอบ (รอบ ง) · main.py ต่อด้วย prefix "/documents" · ทางเดิม /quiz ลบแล้วรอบ 4ค ----------
 # GET   /documents/{docId}/quiz          ข้อสอบ + คำตอบ + ผลส่งทุกครั้ง + สถานะงาน (หน้าเว็บถามซ้ำระหว่างออกข้อ)
 # POST  /documents/{docId}/quiz/jobs     กดสร้าง {type, mode, difficulty, choices, count} ตอบทันที ทำต่อเบื้องหลัง
 # PATCH /documents/{docId}/quiz/answers  บันทึกคำตอบที่เลือก {qid: คำตอบ} · ข้อที่ส่งแล้วแก้ไม่ได้

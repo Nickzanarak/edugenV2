@@ -1,4 +1,4 @@
-"""เทสต์ตัวอ่าน PDF (reading/pdf_reader.py) และประตูเก่า /pdf/extract
+"""เทสต์ตัวอ่าน PDF (reading/pdf_reader.py) · ประตูเก่า /pdf/extract ลบแล้วรอบ 4ค
 
 สร้าง PDF ขึ้นในเทสต์เอง · vision ไม่ยิงจริง (แทนที่ _call_vision)
 """
@@ -6,11 +6,8 @@ import asyncio
 
 import fitz
 import pytest
-from fastapi.testclient import TestClient
 
 import app.reading.pdf_reader as pr
-from app.main import app
-from app.shared.security import get_current_user
 
 
 def _make_pdf(pages, image_on=()):
@@ -131,35 +128,3 @@ def test_vision_prompt_newline_fixed():
     assert "ห้ามบรรยายการออกแบบของภาพ\n4. ห้ามบรรยายลักษณะการออกแบบของภาพ" in p
     assert p.count("\n") == 8
 
-
-# ---------- ประตูเก่า /pdf/extract (หน้าเว็บปัจจุบันยังใช้) ----------
-
-@pytest.fixture
-def client():
-    app.dependency_overrides[get_current_user] = lambda: "test-user"
-    yield TestClient(app)
-    app.dependency_overrides.pop(get_current_user, None)
-
-
-def test_old_extract_route_same_output(client):
-    raw = _make_pdf(["Cell basics", "", "Heart"])
-    r = client.post("/pdf/extract", files={"pdf": ("a.pdf", raw, "application/pdf")})
-    assert r.status_code == 200
-    assert r.json() == {"text": "[หน้า 1]\nCell basics\n\n[หน้า 3]\nHeart"}
-
-
-def test_old_extract_route_rejects_non_pdf(client):
-    r = client.post("/pdf/extract", files={"pdf": ("a.txt", b"hi", "text/plain")})
-    assert r.status_code == 400
-
-
-def test_old_extract_route_unopenable_422(client):
-    r = client.post("/pdf/extract", files={"pdf": ("a.pdf", b"junk", "application/pdf")})
-    assert r.status_code == 422
-    assert r.json()["detail"] == "ไม่สามารถเปิดไฟล์ PDF ได้"
-
-
-def test_old_extract_route_empty_pdf_422(client):
-    r = client.post("/pdf/extract", files={"pdf": ("a.pdf", _make_pdf(["", ""]), "application/pdf")})
-    assert r.status_code == 422
-    assert r.json()["detail"] == "ไม่สามารถอ่านข้อความได้ (อาจเป็นไฟล์สแกน)"

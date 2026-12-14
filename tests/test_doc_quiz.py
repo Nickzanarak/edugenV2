@@ -358,10 +358,3 @@ def test_api_errors(env, client):
     r = client.post(f"/documents/{doc}/quiz/submit")
     assert r.status_code == 400 and r.json()["detail"]["code"] == "incomplete"
 
-
-def test_old_routes_refuse_old_applied_mode(client):
-    """รอบ ง4: โหมดประยุกต์แบบเดิมลบแล้ว ทางเดิมตอบ 410 พร้อมบอกทางใหม่ (ไม่เรียก AI)"""
-    for path in ("/quiz/mcq", "/quiz/tf"):
-        r = client.post(path, json={"context": "เนื้อหา", "n": 3, "mode": "applied"})
-        assert r.status_code == 410, path
-        assert "/documents/{docId}/quiz/jobs" in r.json()["detail"]

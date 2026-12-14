@@ -2,16 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.shared.security import get_current_user
 from app.qa import doc_qa
-from app.qa.models import DocQAIn, DocQAItemOut, DocQAListOut, QAIn
-from app.qa.qa_service import QAService
+from app.qa.models import DocQAIn, DocQAItemOut, DocQAListOut
 
-router = APIRouter()       # ทางเดิม /qa (หน้าเว็บตอนนี้ยังใช้ · ห้ามแก้)
-doc_router = APIRouter()   # ทางใหม่ (รอบ จ) main.py ต่อด้วย prefix "/documents"
-
-
-@router.post("")
-def qa(body: QAIn, uid: str = Depends(get_current_user)):
-    return QAService.answer(body.context or "", body.question or "")
+doc_router = APIRouter()   # main.py ต่อด้วย prefix "/documents" (ทางเดิม /qa ลบแล้วรอบ 4ค)
 
 
 # ---------- ถาม-ตอบแบบใหม่ที่จำบริบท (รอบ จ) ----------

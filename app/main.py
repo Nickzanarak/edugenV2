@@ -3,11 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.shared.config import settings
 from app.db.firebase import init_firebase
 from app.shared import health
-from app.reading import routes as pdf
 from app.summary import routes as summary
 from app.quiz import routes as quiz
 from app.qa import routes as qa
-from app.history import notes
 from app.bank import routes as bank
 from app.bank import export
 from app.history import routes as history
@@ -44,15 +42,8 @@ if settings.ALLOW_DEMO_AUTH:
     print("=" * 70)
 
 app.include_router(health.router)
-app.include_router(pdf.router, prefix="/pdf", tags=["pdf"])
-app.include_router(summary.router, prefix="/summarize", tags=["summary"])
-app.include_router(quiz.router, prefix="/quiz", tags=["quiz"])
-app.include_router(qa.router, prefix="/qa", tags=["qa"])
-app.include_router(notes.router, prefix="/notes", tags=["notes"])
-app.include_router(bank.router, prefix="/bank", tags=["bank"])
 app.include_router(bank.sets_router, prefix="/bank", tags=["bank"])
 app.include_router(export.router, prefix="/export", tags=["export"])
-app.include_router(history.router, prefix="/history", tags=["history"])
 app.include_router(documents.router, prefix="/documents", tags=["documents"])
 app.include_router(summary.doc_router, prefix="/documents", tags=["summary"])
 app.include_router(quiz.doc_router, prefix="/documents", tags=["quiz"])

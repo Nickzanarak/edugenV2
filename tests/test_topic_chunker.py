@@ -1,10 +1,9 @@
 """เทสต์ตัวแบ่งก้อนแบบใหม่ (chunking/topic_chunker.py) · AI ปลอมทั้งหมด ไม่เสียเงิน"""
-import types
+import hashlib
 
 import pytest
 
 import app.chunking.topic_chunker as tc
-from app.chunking import chunking as old
 
 
 def _pdf_text(n_pages, chars_per_page=1200, skip=()):
@@ -81,22 +80,13 @@ def test_typed_short_is_one_page():
 
 # ---------- 2. prompt เดิมทุกตัวอักษร ----------
 
-def test_prompt_identical_to_old_chunker(monkeypatch):
+def test_prompt_identical_to_old_chunker():
+    """prompt หาขอบเขตเรื่อง = ข้อความเดียวกับตัวแบ่งก้อนเดิม (detect_topic_groups) ทุกตัวอักษร
+    ตัวเดิมลบแล้วรอบ 4ค · md5 ถ่ายจากโค้ดก่อนลบ (ตอนที่เทสต์เทียบสองตัวตรง ๆ ยังผ่าน)"""
     text = _pdf_text(5, 300)
-    seen = {}
-
-    def fake_create(**kw):
-        seen["prompt"] = kw["messages"][0]["content"]
-        raise RuntimeError("stop")
-
-    import app.shared.ai_service as ai
-    monkeypatch.setattr(ai, "client", types.SimpleNamespace(
-        chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=fake_create))))
-    old._TOPIC_CACHE.clear()
-    assert old.detect_topic_groups(text) is None
     fake = _AI("1-5")
     tc.plan_chunks(text, "pdf", ask_ai=fake)
-    assert fake.prompts[0] == seen["prompt"]
+    assert hashlib.md5(fake.prompts[0].encode("utf-8")).hexdigest() == "2d64dec4bf2597b21aeef170dd1973a4"
 
 
 # ---------- 3. ซ่อมคำตอบ ----------

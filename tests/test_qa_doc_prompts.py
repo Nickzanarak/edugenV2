@@ -7,7 +7,12 @@
 import hashlib
 
 from app.qa import doc_prompts as P
-from tests.test_qa_old_prompts import ANSWER_MD5, CHUNK, INDEX, PICK_MD5
+
+# ค่าตรึง prompt ของ /qa เดิม (ย้ายมาจาก test_qa_old_prompts.py ที่ลบแล้วรอบ 4ค · md5 ถ่ายจาก commit f065936)
+INDEX = "[ก้อน 1] (หน้า 1-2) อาหารหลัก 5 หมู่...\n\n[ก้อน 2] (หน้า 3-4) การออกกำลังกาย..."
+CHUNK = "[หน้า 1]\nอาหารหลัก 5 หมู่ ได้แก่ โปรตีน\n\n[หน้า 2]\nคาร์โบไฮเดรต"
+PICK_MD5 = "a651fb8732f30fd7a87ddd2e9fcf563e"
+ANSWER_MD5 = "eebe488b84cfb6f3a4eee5ed6a06247f"
 
 
 def _md5(s: str) -> str:

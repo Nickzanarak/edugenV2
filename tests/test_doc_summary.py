@@ -459,7 +459,14 @@ def test_api_stale_job_reports_timeout(env, client):
     assert client.get(f"/documents/{doc}/summary").json()["job"]["status"] == "done"
 
 
-def test_old_summarize_route_still_there():
+def test_old_routes_removed_new_routes_kept():
+    """รอบ 4ค: ลบทางของหน้าเว็บเดิมแล้ว เหลือเฉพาะทางของหน้าเว็บใหม่"""
     paths = app.openapi()["paths"]
-    assert "post" in paths["/summarize"]
-    assert {"get", "post"} <= set(paths["/documents/{docId}/summary"])
+    for old in ("/summarize", "/quiz/topics", "/quiz/mcq", "/quiz/tf", "/qa", "/pdf/extract",
+                "/notes/{file_id}", "/history/save", "/history/list", "/history/{item_id}",
+                "/bank/questions", "/bank/quizzes", "/export/quizzes/{quiz_id}"):
+        assert old not in paths, old
+    for new in ("/documents", "/documents/{docId}/summary", "/documents/{docId}/quiz",
+                "/documents/{docId}/qa", "/documents/{docId}/note", "/bank/sets",
+                "/export/sets/{setId}"):
+        assert new in paths, new

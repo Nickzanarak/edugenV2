@@ -326,15 +326,3 @@ def test_export_set_pdf_names_and_order(db, client, monkeypatch):
     r = client.post("/export/sets/ไม่มี", json={"showAnswers": False})
     assert r.status_code == 404 and r.json()["detail"]["code"] == "set_not_found"
 
-
-def test_old_export_route_header_unchanged(monkeypatch, client):
-    """ทางเดิม /export/quizzes ใช้ตัวช่วยที่แยกออกมา ผลต้องเหมือนเดิมทุกตัวอักษร"""
-    monkeypatch.setattr(export, "_render_pdf_quiz", lambda t, q, o: b"%PDF-old")
-    data = {"quizzes": [{"id": 3, "title": "Biology Unit 1", "question_ids": [1]}],
-            "questions": [{"id": 1, "type": "tf", "question": "x", "answer": "true"}]}
-    monkeypatch.setattr(export, "_read_list", lambda uid, kind: data[kind])
-    r = client.post("/export/quizzes/3", json={"showAnswers": True})
-    assert r.status_code == 200 and r.content == b"%PDF-old"
-    assert r.headers["content-disposition"] == (
-        "attachment; filename=\"Biology_Unit_1_.pdf\"; "
-        "filename*=UTF-8''Biology%20Unit%201%20%28%E0%B9%80%E0%B8%89%E0%B8%A5%E0%B8%A2%29.pdf")

@@ -1,8 +1,8 @@
 """prompt ถาม-ตอบ (รอบ จ · ข้อความจริงอยู่ใน docs/redesign/03e-qa-prompts-draft.md)
 
-P0 pick_prompt    เลือกเรื่อง          = prompt เดิมของ /qa ทุกตัวอักษร (ทางเดิมก็เรียกฟังก์ชันนี้)
+P0 pick_prompt    เลือกเรื่อง          = prompt เดิมของ /qa ทุกตัวอักษร (ทางเดิม /qa ลบแล้วรอบ 4ค)
 P1 rewrite_prompt เติมคำถามต่อเนื่อง    ใหม่
-P2 answer_prompt  ตอบ                 ไม่มีบทสนทนา = prompt เดิมของ /qa ทุกตัวอักษร (ทางเดิมก็เรียกฟังก์ชันนี้)
+P2 answer_prompt  ตอบ                 ไม่มีบทสนทนา = prompt เดิมของ /qa ทุกตัวอักษร
 P3 check_prompt   เช็กว่าตอบครบไหม     ใหม่ (ตอบเป็น JSON)
 P4 fill_prompt    เก็บตกแล้วรวมคำตอบ   ใหม่
 """

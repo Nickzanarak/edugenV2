@@ -1,30 +1,21 @@
-"""ออกข้อสอบโหมดปกติ (ถามจากเนื้อหา) — ตัวสร้าง prompt + ทางเดิม /quiz/mcq, /quiz/tf
+"""ออกข้อสอบโหมดปกติ (ถามจากเนื้อหา) — ตัวประกอบ prompt + ตัวตรวจข้อที่ AI ส่งมา
 
-_gen_mcq_once / _gen_tf_once คือตัวประกอบ prompt โหมดปกติ ใช้ร่วมกันสองทาง
-- ทางเดิม: generate_mcq / generate_tf (หน้าเว็บเดิมยังเรียกอยู่)
-- ข้อสอบแบบใหม่: app/quiz/generator.py (ส่ง whole / spread / create มาเพิ่ม)
+_gen_mcq_once / _gen_tf_once คือตัวประกอบ prompt โหมดปกติ ผู้เรียกคือ app/quiz/generator.py
+(ส่ง whole / spread / create มาเพิ่ม) · applied.py ยืม _has_banned_choice
 ข้อความ prompt แช่แข็ง: tools/check_prompt.py เทียบทุกตัวอักษร (6/6)
 
-โหมดประยุกต์แบบเดิม (เล่มกฎ มุม โครง ตัวตรวจ) ลบแล้ว 2026-12-10 (รอบ ง4)
-แบบใหม่อยู่ที่ app/quiz/applied.py · ทางเดิมถ้าขอโหมดประยุกต์จะตอบ 410
+รอบ 4ค ลบทางเดิม /quiz/topics /quiz/mcq /quiz/tf พร้อมตัวกระจายงานเดิม
+(extract_topics, generate_mcq/tf, _generate_batch, _generate_from_text) · ดูของเดิมได้ที่ tag v0.4.0
 """
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional
-
-from fastapi import HTTPException
 
 from app.shared.config import settings
 from app.shared.ai_service import client
-from app.quiz.nlp import filter_near_dups, similar
+from app.quiz.nlp import filter_near_dups
 from app.chunking.chunking import sample_across_document
-from app.chunking.chunking import build_chunks_semantic as build_chunks
-from app.shared.timing import timed
 from app.shared.text import safe_json_loads
 from app.quiz import prompts as P
 from app.quiz.prompts import source as S
-
-APPLIED_GONE = ("โหมดประยุกต์แบบเดิมปิดแล้ว "
-                "ใช้ POST /documents/{docId}/quiz/jobs กับ mode \"applied\" แทน")
 
 
 class QuizService:
@@ -131,196 +122,6 @@ class QuizService:
 เนื้อหา:
 {content}
 """
-
-    @staticmethod
-    def extract_topics(context: str) -> List[str]:
-        ctx = (context or "").strip()
-        if not ctx:
-            raise HTTPException(400, "context ว่าง")
-
-        prompt = QuizService.topics_prompt(sample_across_document(ctx, settings.CTX_CHAR_LIMIT))
-        try:
-            r = client.chat.completions.create(
-                model=settings.AI_MODEL,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.2,
-                response_format={"type": "json_object"},
-            )
-            data = safe_json_loads(r.choices[0].message.content, {"topics": []})
-            return [str(t).strip() for t in data.get("topics", []) if str(t).strip()]
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise HTTPException(500, f"Topics generation failed: {e}") from e
-
-    # ------------------------------------------------------------------ ทางเดิม /quiz/mcq, /quiz/tf
-
-    @staticmethod
-    def generate_mcq(
-        context: str,
-        n: int,
-        exclude: Optional[List[str]] = None,
-        topics: Optional[List[str]] = None,
-        difficulty: Optional[str] = "medium",
-        choices_count: Optional[int] = 4,
-        mode: Optional[str] = P.MODE_SOURCE,
-    ) -> List[Dict[str, Any]]:
-        return QuizService._generate_batch("mcq", context, n, exclude, topics, difficulty, choices_count, mode)
-
-    @staticmethod
-    def generate_tf(
-        context: str,
-        n: int,
-        exclude: Optional[List[str]] = None,
-        topics: Optional[List[str]] = None,
-        difficulty: Optional[str] = "medium",
-        mode: Optional[str] = P.MODE_SOURCE,
-    ) -> List[Dict[str, Any]]:
-        return QuizService._generate_batch("tf", context, n, exclude, topics, difficulty, 4, mode)
-
-    @staticmethod
-    def _generate_batch(
-        qtype: str,
-        context: str,
-        n: int,
-        exclude: Optional[List[str]],
-        topics: Optional[List[str]],
-        difficulty: Optional[str] = "medium",
-        choices_count: Optional[int] = 4,
-        mode: Optional[str] = P.MODE_SOURCE,
-    ) -> List[Dict[str, Any]]:
-        """ตัวกระจายงาน:
-        - เอกสารสั้น (ก้อนเดียว) -> ใช้วิธีเดิม ยิงรอบเดียว
-        - เอกสารยาว (หลายก้อน) -> แบ่งโควตาข้อไปตามก้อน แล้วออกข้อสอบจากทุกก้อน
-          เพื่อให้ข้อสอบครอบคลุมทั้งเอกสาร ไม่กระจุกอยู่ช่วงใดช่วงหนึ่ง
-        """
-        if P.normalize_mode(mode) == P.MODE_APPLIED:
-            raise HTTPException(410, APPLIED_GONE)
-        ctx = (context or "").strip()
-        if not ctx:
-            raise HTTPException(400, "context ว่าง")
-        count = max(1, min(15, int(n or 5)))
-
-        chunks = build_chunks(ctx)
-        exclude_list = QuizService._normalize_exclude(exclude)
-        dup_threshold = settings.NEAR_DUP_THRESHOLD
-
-        # เอกสารสั้น -> ทางเดิม
-        if len(chunks) <= 1:
-            return QuizService._generate_from_text(qtype, ctx, count, exclude, topics, difficulty, choices_count)
-
-        # ---- เอกสารยาว: แบ่งโควตาข้อให้แต่ละก้อน ----
-        # ถ้าจำนวนข้อน้อยกว่าจำนวนก้อน ให้เลือกก้อนแบบกระจาย (ก้อนละ 1 ข้อ)
-        if count <= len(chunks):
-            step = len(chunks) / count
-            picked = [(int(i * step), 1) for i in range(count)]
-        else:
-            base = count // len(chunks)
-            remainder = count % len(chunks)
-            picked = [
-                (i, base + (1 if i < remainder else 0))
-                for i in range(len(chunks))
-            ]
-            picked = [(i, q) for i, q in picked if q > 0]
-
-        topic_list = [str(t).strip() for t in (topics or []) if str(t).strip()]
-
-        def work(job):
-            idx, quota = job
-            # แบ่ง topic hints ให้แต่ละก้อนคนละส่วน กันออกข้อซ้ำหัวข้อกัน
-            hints = topic_list[idx::len(chunks)] if topic_list else None
-            try:
-                return QuizService._generate_from_text(
-                    qtype, chunks[idx], quota, exclude_list, hints, difficulty, choices_count,
-                    max_tries=3,   # ต่อก้อนไม่ต้องพยายามหนักเท่ากรณีก้อนเดียว
-                )
-            except Exception as e:
-                QuizService._log_fail(f"ก้อนที่ {idx + 1} (ได้ 0 ข้อ)", e)
-                return []   # ก้อนเดียวพัง ไม่ให้ล้มทั้งคำขอ
-
-        with timed("quiz: map", f"{len(picked)} ก้อน จาก {len(chunks)} ก้อน, ขอ {count} ข้อ"):
-            with ThreadPoolExecutor(max_workers=len(picked)) as pool:
-                results = list(pool.map(work, picked))
-
-        # ---- รวมผล ไล่ทีละก้อน + กรองข้อซ้ำข้ามก้อน (แต่ละก้อนมองไม่เห็นกัน) ----
-        collected: List[Dict[str, Any]] = []
-        for q in (q for batch in results for q in batch):
-            if len(collected) >= count:
-                break
-            text = str(q.get("question", ""))
-            if any(similar(text, str(e.get("question", ""))) >= dup_threshold for e in collected):
-                continue
-            collected.append(q)
-
-        # ---- ถ้ายังไม่ครบ (บางก้อนเนื้อหาบาง) เก็บตกจากก้อนที่ยาวที่สุด ----
-        richest = max(range(len(chunks)), key=lambda i: len(chunks[i]))
-        if len(collected) < count:
-            need = count - len(collected)
-            excludes_now = exclude_list + QuizService._normalize_exclude(collected)
-            try:
-                extra = QuizService._generate_from_text(
-                    qtype, chunks[richest], need, excludes_now, None, difficulty, choices_count, max_tries=3,
-                )
-                for q in extra:
-                    if len(collected) >= count:
-                        break
-                    text = str(q.get("question", ""))
-                    if any(similar(text, str(e.get("question", ""))) >= dup_threshold for e in collected):
-                        continue
-                    collected.append(q)
-            except Exception as e:
-                QuizService._log_fail("เก็บตก (ไม่ได้ข้อเพิ่ม)", e)
-
-        return collected[:count]
-
-    @staticmethod
-    def _generate_from_text(
-        qtype: str,
-        context: str,
-        n: int,
-        exclude: Optional[List[str]],
-        topics: Optional[List[str]],
-        difficulty: Optional[str] = "medium",
-        choices_count: Optional[int] = 4,
-        max_tries: int = 6,
-    ) -> List[Dict[str, Any]]:
-        """ออกข้อสอบจากข้อความก้อนเดียว — ใช้ทั้งกรณีเอกสารสั้นและแต่ละก้อนของเอกสารยาว"""
-        ctx = (context or "").strip()
-        count = max(1, min(15, int(n or 5)))
-        if not ctx:
-            raise HTTPException(400, "context ว่าง")
-
-        exclude_list = QuizService._normalize_exclude(exclude)
-        topic_list = [str(t).strip() for t in (topics or []) if str(t).strip()] or None
-        dup_threshold = settings.NEAR_DUP_THRESHOLD
-
-        collected: List[Dict[str, Any]] = []
-        tries = 0
-        while len(collected) < count and tries < max_tries:
-            need = count - len(collected)
-            excludes_now = exclude_list + QuizService._normalize_exclude(collected)
-            topic_hints = topic_list[:need] if topic_list else None
-            request_n = need + 5
-
-            if qtype == "mcq":
-                batch = QuizService._gen_mcq_once(ctx, request_n, excludes_now, topic_hints, difficulty, choices_count)
-            else:
-                batch = QuizService._gen_tf_once(ctx, request_n, excludes_now, topic_hints, difficulty)
-
-            for q in batch:
-                if len(collected) >= count:
-                    break
-                text = str(q.get("question", ""))
-                if any(similar(text, str(e.get("question", ""))) >= dup_threshold for e in collected):
-                    continue
-                collected.append(q)
-
-            if topic_list:
-                used = {str(q.get("topic", "")).strip().lower() for q in collected}
-                topic_list = [t for t in topic_list if str(t).strip().lower() not in used]
-            tries += 1
-
-        return collected[:count]
 
     # ------------------------------------------------------------------ ตัวประกอบ prompt (แช่แข็ง)
 

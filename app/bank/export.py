@@ -7,7 +7,6 @@ from fastapi import APIRouter, HTTPException, Body, Depends
 from fastapi.responses import StreamingResponse
 from typing import List, Dict, Any
 from app.shared.security import get_current_user
-from app.bank.bank_service import _read_list
 from app.bank.models import ExportOpts
 from app.bank import sets_service as sets
 
@@ -114,24 +113,8 @@ def _render_pdf_quiz(title: str, questions: List[Dict[str, Any]], opts: ExportOp
     buf.seek(0)
     return buf.read()
 
-@router.post("/quizzes/{quiz_id}")
-def export_quiz_pdf(quiz_id: int, opts: ExportOpts = Body(...), uid: str = Depends(get_current_user)):
-    quizzes = _read_list(uid, "quizzes")
-    questions = _read_list(uid, "questions")
-    qz = next((x for x in quizzes if int(x.get("id", -1)) == quiz_id), None)
-    if not qz:
-        raise HTTPException(404, "Quiz not found")
-    by_id = {int(q["id"]): q for q in questions if "id" in q}
-    bundle = [by_id[i] for i in qz.get("question_ids", []) if i in by_id]
-    # ชุดที่ไม่มีข้อสอบจะได้ไฟล์เปล่า ผู้ใช้จะงงว่าดาวน์โหลดมาแล้วไม่มีอะไร
-    # จึงแจ้งกลับไปให้ชัดตั้งแต่ต้น
-    if not bundle:
-        raise HTTPException(400, "ชุดนี้ยังไม่มีข้อสอบ")
-    return _pdf_response(qz.get("title", "แบบทดสอบ"), (qz.get("title", "quiz") or "quiz"), bundle, opts)
-
-
 def _pdf_response(title: str, raw_name: str, bundle: List[Dict[str, Any]], opts: ExportOpts):
-    """สร้าง PDF + ชื่อไฟล์ (ใช้ร่วมทางเดิม /export/quizzes และทางใหม่ /export/sets · รอบ ฉ แยกออกมา ผลเดิม)"""
+    """สร้าง PDF + ชื่อไฟล์ (ทางเดิม /export/quizzes ลบแล้วรอบ 4ค เหลือ /export/sets)"""
     pdf_bytes = _render_pdf_quiz(title, bundle, opts)
     raw_name = raw_name.strip()
     base_no_pdf = re.sub(r"\.pdf$", "", raw_name, flags=re.IGNORECASE)

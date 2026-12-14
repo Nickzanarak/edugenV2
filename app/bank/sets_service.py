@@ -3,18 +3,16 @@
 users/{uid}/bankSets/{setId}                  ชุด: title questionCount nextOrder docCounts manualCount
 users/{uid}/bankSets/{setId}/questions/{qId}  ข้อในชุด 1 ข้อ = 1 แฟ้ม
 
-ต่างจากคลังเดิม (bank_service.py · users/{uid}/bank/questions|quizzes แฟ้มเดียวทั้งรายการ):
+ต่างจากคลังเดิม (users/{uid}/bank/questions|quizzes แฟ้มเดียวทั้งรายการ · โค้ดลบแล้วรอบ 4ค ข้อมูลเดิมใน Firestore ยังอยู่):
 - ข้ออยู่ใต้ชุด: ลบชุด = ลบข้อในชุด · "ลบออกจากชุด" = ลบข้อจริง · ไม่มีข้อลอย
 - 1 ข้อ = 1 แฟ้ม: ไม่ชนเพดาน 1 MB ไม่เขียนทับกันเอง · id จาก Firestore ไม่ชนกัน
 - ยังกันข้อซ้ำในชุดแบบเดิม (same_question ≥ NEAR_DUP_THRESHOLD · 01 §9 ข้อ 22) และเพิ่มข้อลงชุดได้เหมือนเดิม
 - เก็บจากผลสอบ: ส่งแค่ {docId, qid} หลังบ้านก๊อปข้อจาก slots/quiz เอง (02 B5)
 - ข้อจำที่มา {docId, fileName, qid, pages} · ลบเอกสารแล้วข้อในคลังไม่หาย ชื่อเอกสารยังแสดงได้
 
-ทางเดิม /bank/questions /bank/quizzes /export/quizzes ไม่แตะ
 """
 from typing import Dict, List, Optional, Tuple
 
-from app.bank.bank_service import CHOICE_LETTERS
 from app.db import documents as docs_db
 from app.jobs import job_service
 from app.quiz.nlp import same_question
@@ -25,6 +23,7 @@ try:
 except Exception:  # ไม่มีไลบรารี (เทสต์)
     FieldFilter = None
 
+CHOICE_LETTERS = ["ก", "ข", "ค", "ง", "จ", "ฉ"]   # ย้ายมาจาก bank_service.py (ลบแล้วรอบ 4ค)
 TITLE_MAX_CHARS = 200
 DEFAULT_TITLE = "แบบทดสอบ"          # เท่าทางเดิม (สร้างชุดไม่ใส่ชื่อ)
 QUESTION_MAX_CHARS = 5_000

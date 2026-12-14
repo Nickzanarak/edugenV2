@@ -4,11 +4,6 @@ from typing import List, Optional
 from pydantic import BaseModel
 
 
-class QAIn(BaseModel):
-    context: str
-    question: str
-
-
 # ---------- ถาม-ตอบแบบใหม่ (รอบ จ) /documents/{docId}/qa ----------
 
 class DocQAIn(BaseModel):
