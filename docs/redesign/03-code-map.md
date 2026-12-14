@@ -68,7 +68,7 @@
 
 ## หน้าเว็บ (`frontend/`)
 
-> เขียนรอบ 4ก (2026-12-11) · รายละเอียดแต่ละรอบอยู่ใน `04-frontend-notes.md`
+> เขียนรอบ 4ก (2026-12-11) · อัปเดตรอบ 4ข (2026-12-14: ทุกหน้าทำครบ) · รายละเอียดแต่ละรอบอยู่ใน `04-frontend-notes.md`
 > หน้าเว็บใหม่เรียกเฉพาะทางใหม่ของหลังบ้าน (`/documents…` `/bank/sets…` `/export/sets…`) · หน้าเดิมย้ายไป `/old` (ลบในรอบ 4ค)
 
 ### หลักการ (แบบเดียวกับหลังบ้าน)
@@ -89,11 +89,12 @@
 | `/login` | เข้าสู่ระบบ / สมัคร (§5.11) | `features/account/LoginScreen.tsx` | Firebase Auth อย่างเดียว | 4ก ✓ |
 | `/docs` | เอกสารของฉัน (§5.4) | `features/documents/DocsScreen.tsx` + `DeleteDocDialog.tsx` | `GET /documents?cursor=` · `PATCH` / `DELETE /documents/{docId}` | 4ก ✓ |
 | `/docs/[docId]/…` | หัวเอกสาร + แท็บ (§5.5) | `features/documents/DocShell.tsx` (ผ่าน `docs/[docId]/layout.tsx`) | `GET /documents/{docId}` | 4ก ✓ |
-| `/docs/[docId]/summary` | สรุป (§5.6) | (ชั่วคราว `TabPlaceholder`) | `/documents/{docId}/summary` | 4ข |
-| `/docs/[docId]/quiz` | ข้อสอบ (§5.7) | (ชั่วคราว) | `/documents/{docId}/quiz…` | 4ข |
-| `/docs/[docId]/qa` | ถาม-ตอบ (§5.8) | (ชั่วคราว) | `/documents/{docId}/qa` | 4ข |
-| `/docs/[docId]/note` | โน้ต (§5.9) | (ชั่วคราว) | `/documents/{docId}/note` | 4ข |
-| `/bank` · `/bank/[setId]` | คลังข้อสอบ + ชุด (§5.10) | (ชั่วคราว) | `/bank/sets…` · `/export/sets/{setId}` | 4ข |
+| `/docs/[docId]/summary` | สรุป (§5.6) | `features/summary/SummaryScreen.tsx` | `GET` `POST /documents/{docId}/summary` | 4ข ✓ |
+| `/docs/[docId]/quiz` | ข้อสอบ (§5.7) | `features/quiz/QuizScreen.tsx` (+ `QuizSetup` `QuizPlay` `QuizReview` `parts`) + `features/bank/SaveToSetDialog.tsx` | `/documents/{docId}/quiz…` · `/bank/sets` (เก็บลงชุด) | 4ข ✓ |
+| `/docs/[docId]/qa` | ถาม-ตอบ (§5.8) | `features/qa/QaScreen.tsx` + `AnswerText.tsx` (markdown) | `GET` `POST /documents/{docId}/qa` | 4ข ✓ |
+| `/docs/[docId]/note` | โน้ต (§5.9) | `features/history/NoteScreen.tsx` | `GET` `PUT /documents/{docId}/note` | 4ข ✓ |
+| `/bank` | คลังข้อสอบ (§5.10) | `features/bank/BankScreen.tsx` + `ExportDialog.tsx` | `/bank/sets…` · `/export/sets/{setId}` | 4ข ✓ |
+| `/bank/[setId]` | ชุดข้อสอบ (§5.10) | `features/bank/SetScreen.tsx` + `QuestionForm.tsx` + `ExportDialog.tsx` | `/bank/sets/{setId}/questions…` · `/export/sets/{setId}` | 4ข ✓ |
 | `/old` | หน้าเว็บเดิม | `app/(old)/old/page.tsx` + `src/components` `hooks` `services` ฯลฯ | ทางเดิม | ลบใน 4ค |
 
 ### ของใช้ร่วม (`src/shared/`)
@@ -107,8 +108,9 @@
 | `ui/StatusBox.tsx` | กล่องว่าง / กล่องพัง / กล่องกำลังทำ + รายการขั้น + นับวินาที + ไอคอนใหญ่ (`BigIcon`) ป้ายหัวกล่อง (`Tag`) แถบวิ่ง (`RunBar`) |
 | `ui/Notice.tsx` | ข้อความแจ้งสั้น: error ใต้ช่อง (`FieldError`) · กล่องแดงเล็ก (`ErrorBox`) · กล่องเทา (`NoteBox`) · บรรทัดเตือน (`WarnLine`) |
 | `ui/Dialog.tsx` · `MoreMenu.tsx` · `Toast.tsx` | ป๊อปอัป (+ `DialogActions` แถวปุ่มท้าย) · เมนู ••• · ข้อความลอยหลังทำสำเร็จ |
-| `api/client.ts` | ตัวเรียก API กลาง แนบบัตรผ่าน แปลง error เป็น `ApiError(code)` · อ่านชื่อไฟล์ไทย (`filename*`) |
+| `api/client.ts` | ตัวเรียก API กลาง แนบบัตรผ่าน แปลง error เป็น `ApiError(code)` · อ่านชื่อไฟล์ไทย (`filename*`) · `apiFile` = ขอไฟล์ (ส่งออก PDF) |
 | `api/errors.ts` | รหัส error → ข้อความไทย (`errorText`) |
+| `api/job.ts` | งานเบื้องหลัง (สรุป · ออกข้อสอบ): `useJobQuery` ถามซ้ำทุก 2.5 วิตอน running · `useStartJob` (4ข) |
 | `auth/firebase.ts` · `session.ts` | เปิด Firebase Auth · บัตรผ่านที่แนบทุกคำขอ (Bearer หรือ `X-User-Id` โหมดทดลอง) |
 | `auth/AuthProvider.tsx` · `RequireAuth.tsx` | สถานะล็อกอิน + ป๊อปอัป "เข้าสู่ระบบก่อนนะ" + ต่ออายุบัตร · กันหน้าที่ต้องเข้าสู่ระบบ |
 | `layout/TopBar.tsx` | แถบบนทุกหน้า |
@@ -120,5 +122,5 @@
 | รอบ | จะเพิ่ม |
 |---|---|
 | 4ก (เสร็จ 2026-12-11) | โครง `src/` ทั้งหมด · `shared/` ครบชุด · `features/account/` · `features/documents/` · ย้ายหน้าเดิมไป `app/(old)/` |
-| 4ข | `features/summary/` · `features/history/` (โน้ต) · `features/quiz/` · `features/qa/` · `features/bank/` · hook รองานเบื้องหลังใน `shared/` · ลบ `features/documents/TabPlaceholder.tsx` |
+| 4ข (เสร็จ 2026-12-14) | `features/summary/` · `features/history/` (โน้ต) · `features/quiz/` · `features/qa/` · `features/bank/` · `shared/api/job.ts` · `react-markdown` · ลบ `features/documents/TabPlaceholder.tsx` แล้ว |
 | 4ค | ลบ `app/(old)/` + `src/{components,hooks,services,lib,schemas,types,utils,constants}/` + บรรทัด ignore ใน `eslint.config.mjs` |
