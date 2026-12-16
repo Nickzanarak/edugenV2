@@ -1,5 +1,5 @@
 "use client";
-// แถบบนทุกหน้า (02 §5.1): โลโก้ (กลับหน้าแรก) · เอกสารของฉัน · คลังข้อสอบ · วงกลมชื่อย่อ + "ออกจากระบบ"
+// แถบบนทุกหน้า (02 §5.1): โลโก้ (กลับหน้าแรก) · เอกสารของฉัน · คลังข้อสอบ · ความก้าวหน้า (05-plan07 ข้อ 6.2) · วงกลมชื่อย่อ + "ออกจากระบบ"
 // ยังไม่เข้าสู่ระบบ = ไม่มีเมนู มีปุ่ม "เข้าสู่ระบบ" แทน · หน้าเข้าสู่ระบบมีแค่โลโก้ + "กลับหน้าแรก"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,7 +19,8 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-20 bg-white border-b-2 border-soft">
-      <div className="max-w-bar mx-auto h-18 flex items-center gap-9 px-7 max-md:gap-4 max-md:px-4.5">
+      {/* จอเล็ก: เมนู 3 ปุ่มไม่พอบรรทัดเดียว → แถวบน โลโก้ + ออกจากระบบ · แถวล่าง เมนู (ไม่ให้หน้ากว้างเกินจอ) */}
+      <div className="max-w-bar mx-auto h-18 flex items-center gap-9 px-7 max-md:gap-4 max-md:px-4.5 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-0 max-sm:pt-2.5">
         <Link className="font-head font-semibold text-3xl tracking-[.01em]" href="/" aria-label="EduGen หน้าแรก">
           <Mark delay={150}>EduGen</Mark>
         </Link>
@@ -28,9 +29,10 @@ export function TopBar() {
           <ButtonLink size="sm" href="/" className="ml-auto">กลับหน้าแรก</ButtonLink>
         ) : session ? (
           <>
-            <nav className="flex gap-2 h-full" aria-label="เมนูหลัก">
+            <nav className="flex gap-2 h-full max-sm:order-last max-sm:w-full max-sm:h-12 max-sm:gap-1" aria-label="เมนูหลัก">
               <Link className={NAV} href="/docs" aria-current={current("/docs")}>เอกสารของฉัน</Link>
               <Link className={NAV} href="/bank" aria-current={current("/bank")}>คลังข้อสอบ</Link>
+              <Link className={NAV} href="/progress" aria-current={current("/progress")}>ความก้าวหน้า</Link>
             </nav>
             <div className="ml-auto flex items-center gap-3">
               <span className="size-10 rounded-full grid place-items-center bg-sky border-2 border-sky-dk font-head font-semibold" aria-hidden="true">
