@@ -303,18 +303,29 @@ def read_chunks(uid: str, doc_id: str, cover: Optional[Dict] = None, db=None) ->
     if cover is None:
         raise KeyError(doc_id)
     chunks_ref = _doc_ref(db, uid, doc_id).collection("chunks")
-    out = []
-    for no in range(1, cover["chunking"]["chunkCount"] + 1):
-        snap = chunks_ref.document(f"{no:03d}").get()
-        if not snap.exists:
-            raise DocumentCorrupt(f"กล่องก้อน {no:03d} หาย")
-        box = snap.to_dict()
-        if box.get("textHash") != cover["textHash"]:
-            raise DocumentCorrupt(f"กล่องก้อน {no:03d} ไม่ใช่ของเอกสารนี้ (textHash ไม่ตรง)")
-        box["text"] = unpack_chunk_text(box)
-        box.pop("textZip", None)
-        out.append(box)
-    return out
+    return [_load_chunk(chunks_ref, no, cover) for no in range(1, cover["chunking"]["chunkCount"] + 1)]
+
+
+def read_chunk(uid: str, doc_id: str, no: int, cover: Optional[Dict] = None, db=None) -> Dict:
+    """อ่านกล่องก้อนกล่องเดียว (ข้อทบทวน 05-plan07 ข้อ 5.3) · เช็กแบบเดียวกับ read_chunks"""
+    db = db or _get_db()
+    cover = cover or get_cover(uid, doc_id, db=db)
+    if cover is None:
+        raise KeyError(doc_id)
+    return _load_chunk(_doc_ref(db, uid, doc_id).collection("chunks"), no, cover)
+
+
+def _load_chunk(chunks_ref, no: int, cover: Dict) -> Dict:
+    """กล่องก้อน 1 กล่อง: ต้องมีอยู่ + textHash ตรงกับปก · text เป็นข้อความปกติเสมอ (คลายบีบอัดแล้ว)"""
+    snap = chunks_ref.document(f"{no:03d}").get()
+    if not snap.exists:
+        raise DocumentCorrupt(f"กล่องก้อน {no:03d} หาย")
+    box = snap.to_dict()
+    if box.get("textHash") != cover["textHash"]:
+        raise DocumentCorrupt(f"กล่องก้อน {no:03d} ไม่ใช่ของเอกสารนี้ (textHash ไม่ตรง)")
+    box["text"] = unpack_chunk_text(box)
+    box.pop("textZip", None)
+    return box
 
 
 LIGHT_CHUNK_FIELDS = ["no", "start", "end", "topics"]

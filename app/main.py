@@ -5,6 +5,7 @@ from app.db.firebase import init_firebase
 from app.shared import health
 from app.summary import routes as summary
 from app.quiz import routes as quiz
+from app.review import routes as review
 from app.qa import routes as qa
 from app.bank import routes as bank
 from app.bank import export
@@ -47,6 +48,7 @@ app.include_router(export.router, prefix="/export", tags=["export"])
 app.include_router(documents.router, prefix="/documents", tags=["documents"])
 app.include_router(summary.doc_router, prefix="/documents", tags=["summary"])
 app.include_router(quiz.doc_router, prefix="/documents", tags=["quiz"])
+app.include_router(review.doc_router, prefix="/documents", tags=["review"])
 app.include_router(qa.doc_router, prefix="/documents", tags=["qa"])
 app.include_router(history.doc_router, prefix="/documents", tags=["notes"])
 

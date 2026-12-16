@@ -208,6 +208,26 @@ def test_chunk_box_from_other_document_is_rejected(db):
         dd.read_chunks(UID, doc_id)
 
 
+def test_read_chunk_returns_one_box_with_text(db):
+    """อ่านกล่องก้อนกล่องเดียว (ข้อทบทวน 05-plan07 ข้อ 5.3) · เช็ก textHash + คลายบีบอัดแบบ read_chunks"""
+    text = _pdf_text(20)
+    doc_id = dd.create_document(UID, _records(text, _plan(text)))
+    box = dd.read_chunk(UID, doc_id, 2)
+    assert box["no"] == 2 and (box["start"], box["end"]) == (7, 14)
+    assert box["text"] == dd.read_chunks(UID, doc_id)[1]["text"]
+    assert "textZip" not in box
+
+
+def test_read_chunk_missing_raises_corrupt(db):
+    text = _pdf_text(20)
+    doc_id = dd.create_document(UID, _records(text, _plan(text)))
+    with pytest.raises(dd.DocumentCorrupt, match="004"):
+        dd.read_chunk(UID, doc_id, 4)
+    db.docs[("users", UID, "documents", doc_id, "chunks", "001")]["textHash"] = "other"
+    with pytest.raises(dd.DocumentCorrupt, match="ไม่ใช่ของเอกสารนี้"):
+        dd.read_chunk(UID, doc_id, 1)
+
+
 def test_get_cover_missing_returns_none(db):
     assert dd.get_cover(UID, "nope") is None
 
