@@ -6,11 +6,16 @@ import { api } from "@/shared/api/client";
 export type SourceType = "pdf" | "text";
 export type SummaryState = "none" | "running" | "done" | "error";
 
+/** รอบ "ทำทั้งชุด" (05-plan07 ข้อ 7.3) */
+export type FullRound = { no: number; score: number; total: number };
+
 export type QuizStats = {
   questionCount: number;
   submitCount: number;
   lastScore: number | null;
   lastTotal: number | null;
+  lastFull?: FullRound | null;
+  prevFull?: FullRound | null;
 };
 
 /** 1 แถวในรายการเอกสาร (GET /documents) */

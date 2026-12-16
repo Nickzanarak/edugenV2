@@ -2,15 +2,19 @@
 // ผลสอบ + เฉลยทีละข้อ (02 §5.7)
 // - ผลสอบ: คะแนนใหญ่ (นับขึ้นเฉพาะตอนเพิ่งส่ง) + ✓/✗ ทีละข้อ + "ถูก 3 ข้อ ผิด 1 ข้อ" · ทำข้อสอบใหม่ / เพิ่มข้อสอบ
 // - เฉลยทีละข้อ: ป้าย ✓ ถูก / ✗ ผิด (ไอคอน + คำเสมอ) · คำตอบของคุณ · ข้อที่ผิดบอกคำตอบที่ถูก · เฉลย · เก็บลงคลัง
-// - ประวัติการส่งทุกครั้ง
+// - ผลวิเคราะห์จุดอ่อน ใต้กล่องคะแนน (05-plan07 ข้อ 4.5)
+// - ประวัติคะแนน (กราฟแท่ง) ต่อจากแถวปุ่ม ก่อนเฉลย · ส่งครั้งเดียว = ป้ายประวัติการส่งแบบเดิม (05-plan07 ข้อ 6.1)
 // ใช้ซ้ำตอนกด "ดูข้อที่ทำแล้ว" ระหว่างทำรอบใหม่ (โชว์แค่ข้อที่ส่งแล้ว ไม่มีกล่องคะแนน)
+// QuizAnalysis = กด "ดูผลวิเคราะห์ครั้งล่าสุด" ระหว่างยังมีข้อค้าง
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, BTN_ROW } from "@/shared/ui/Button";
 import { Chip } from "@/shared/ui/Chip";
 import { Icon } from "@/shared/ui/Icon";
-import { answerText, isRight, type QuizQuestion, type QuizSubmit } from "./api";
-import { QuestionChips, SaveButton } from "./parts";
+import { AnalysisBox } from "./AnalysisBox";
+import { answerText, isRight, type Analysis, type QuizQuestion, type QuizSubmit } from "./api";
+import { QuestionChips, SaveButton, VerdictTag } from "./parts";
 import { submitLabel } from "./QuizPlay";
+import { ScoreChart } from "./ScoreChart";
 
 type Common = {
   questions: QuizQuestion[];
@@ -20,7 +24,8 @@ type Common = {
 };
 
 /** หน้าผลสอบ (ส่งครบทุกข้อแล้ว) */
-export function QuizResult({ questions, submits, saved, onSave, animate, retaking, retakeError, onRetake, canAdd, onAdd }: Common & {
+export function QuizResult({ questions, submits, analysis, saved, onSave, animate, retaking, retakeError, onRetake, canAdd, onAdd }: Common & {
+  analysis: Analysis | null;
   /** เพิ่งกดส่ง = เล่นตัวเลขนับขึ้น + ✓/✗ เด้งทีละข้อ */
   animate: boolean;
   retaking: boolean;
@@ -53,6 +58,8 @@ export function QuizResult({ questions, submits, saved, onSave, animate, retakin
         </div>
       </section>
 
+      {analysis && <AnalysisBox analysis={analysis} />}
+
       <div className="grid gap-2">
         <div className={BTN_ROW}>
           <Button tone="pink" disabled={retaking} onClick={onRetake}>
@@ -66,12 +73,12 @@ export function QuizResult({ questions, submits, saved, onSave, animate, retakin
         {retakeError}
       </div>
 
+      {submits.length >= 2 ? <ScoreChart submits={submits} /> : <History submits={submits} />}
+
       <section className="mt-3">
         <h2 className="mb-2.5">เฉลยทีละข้อ</h2>
         <ReviewList questions={questions} saved={saved} onSave={onSave} />
       </section>
-
-      <History submits={submits} />
     </div>
   );
 }
@@ -91,27 +98,32 @@ export function QuizDone({ questions, submits, saved, onSave, onBack }: Common &
   );
 }
 
-// ---------------------------------------------------------------- ชิ้นย่อย
+/** "ดูผลวิเคราะห์ครั้งล่าสุด" ระหว่างยังมีข้อที่ยังไม่ส่ง (หน้าผลสอบไม่โชว์ตอนนั้น) */
+export function QuizAnalysis({ analysis, onBack }: { analysis: Analysis; onBack: () => void }) {
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-medium text-ink2">ยังมีข้อที่ยังไม่ส่ง ผลนี้มาจากการส่งครั้งล่าสุด</p>
+        <Button tone="pink" onClick={onBack}><Icon name="back" />กลับไปทำข้อสอบ</Button>
+      </div>
+      <AnalysisBox analysis={analysis} />
+    </div>
+  );
+}
 
-const VERDICT = {
-  ok: { cls: "text-good bg-good-tint border-good", icon: "check", word: "ถูก" },
-  no: { cls: "text-bad bg-bad-tint border-bad", icon: "x", word: "ผิด" },
-} as const;
+// ---------------------------------------------------------------- ชิ้นย่อย
 
 function ReviewList({ questions, saved, onSave }: Pick<Common, "questions" | "saved" | "onSave">) {
   return (
     <ol className="border-t-2 border-soft">
       {questions.map((q, i) => {
         const ok = isRight(q);
-        const v = VERDICT[ok ? "ok" : "no"];
         return (
           <li key={q.qid} className="grid gap-2 py-5 px-1 border-b-2 border-soft">
             <div className="grid grid-cols-[40px_1fr_auto] gap-3 items-start">
               <span className="size-9.5 grid place-items-center rounded-full border-2 border-line font-head font-medium">{i + 1}</span>
               <p className="font-head font-medium text-[1.12rem] whitespace-pre-line [overflow-wrap:anywhere]">{q.question}</p>
-              <span className={`inline-flex items-center gap-1 pl-2 pr-3 py-0.5 rounded-full border-2 font-head font-semibold whitespace-nowrap ${v.cls}`}>
-                <Icon name={v.icon} size={20} stroke={3} />{v.word}
-              </span>
+              <VerdictTag ok={ok} word={ok ? "ถูก" : "ผิด"} />
             </div>
             <div className="grid gap-1.5 pl-13 max-md:pl-0">
               <p>คำตอบของคุณ: <Answer q={q} value={q.userAnswer} /></p>

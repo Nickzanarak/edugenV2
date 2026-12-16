@@ -15,6 +15,22 @@ export function QuestionChips({ q }: { q: QuizQuestion }) {
   );
 }
 
+/** สีของป้ายผล ถูก / ผิด (ไอคอน + คำเสมอ ไม่ใช้สีอย่างเดียว) */
+export const VERDICT = {
+  ok: { cls: "text-good bg-good-tint border-good", icon: "check" },
+  no: { cls: "text-bad bg-bad-tint border-bad", icon: "x" },
+} as const;
+
+/** ป้าย ✓ ถูก / ✗ ผิด / ✗ พลาด / ✓ ทำได้ดี */
+export function VerdictTag({ ok, word }: { ok: boolean; word: string }) {
+  const v = VERDICT[ok ? "ok" : "no"];
+  return (
+    <span className={`inline-flex items-center gap-1 pl-2 pr-3 py-0.5 rounded-full border-2 font-head font-semibold whitespace-nowrap ${v.cls}`}>
+      <Icon name={v.icon} size={20} stroke={3} />{word}
+    </span>
+  );
+}
+
 /** ปุ่ม "เก็บลงคลัง" · เก็บแล้วยังกดได้ (เก็บลงชุดอื่นเพิ่ม ป๊อปอัปบอกเองว่าชุดไหนมีแล้ว) */
 export function SaveButton({ saved, onClick }: { saved: boolean; onClick: () => void }) {
   return (

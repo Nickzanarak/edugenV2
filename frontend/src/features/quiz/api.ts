@@ -32,8 +32,28 @@ export type QuizSubmit = {
   at: string;
   score: number;
   total: number;
+  /** "full" ทำทั้งชุด · "add" ส่งเฉพาะข้อที่ขอเพิ่ม · การส่งก่อนมีฟีเจอร์นี้ = null */
+  kind?: "full" | "add" | null;
+  /** จำนวนข้อที่ส่งในรอบนั้น */
+  added?: number | null;
   answers: Record<string, string | null>;
 };
+
+/** 1 ช่วง (= ก้อนเนื้อหา) ในผลวิเคราะห์จุดอ่อน (05-plan07 ข้อ 4) */
+export type AnalysisRange = {
+  chunk: number;
+  /** "หน้า 12-18" · ข้อความพิมพ์เอง "ส่วนที่ 3" */
+  label: string;
+  /** หัวข้อคำใบ้ 3 ตัวแรก */
+  topics: string[];
+  moreTopics: boolean;
+  total: number;
+  wrong: number;
+  status: "weak" | "good";
+};
+
+/** ผลวิเคราะห์ของการส่งล่าสุด · ranges เรียงแล้ว (พลาด ผิดมากก่อน → ทำได้ดี) */
+export type Analysis = { round: number; ranges: AnalysisRange[]; weakCount: number };
 
 /** งานออกข้อ: สถานะกลาง + การตั้งค่าที่กด + ได้มากี่ข้อ (รู้ตอนจบ) */
 export type QuizJob = Job & {
@@ -45,7 +65,13 @@ export type QuizJob = Job & {
   choices?: number;
 };
 
-export type DocQuiz = { job: QuizJob | null; questions: QuizQuestion[]; submits: QuizSubmit[] };
+export type DocQuiz = {
+  job: QuizJob | null;
+  questions: QuizQuestion[];
+  submits: QuizSubmit[];
+  /** ยังไม่เคยส่ง = null */
+  analysis: Analysis | null;
+};
 
 export type QuizSettings = { type: QuizType; mode: QuizMode; difficulty: Difficulty; choices: number; count: number };
 

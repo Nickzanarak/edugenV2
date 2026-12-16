@@ -1,7 +1,9 @@
 "use client";
 // แท็บข้อสอบ (02 §5.7) · หัวเอกสาร + แท็บมาจาก DocShell หน้านี้ทำแค่เนื้อในแท็บ
 // สภาพ: กำลังโหลด · โหลดไม่สำเร็จ · ยังไม่มีข้อสอบ (ฟอร์มตั้งค่า) · กำลังออกข้อสอบ (ถามซ้ำเอง) · ออกข้อสอบไม่สำเร็จ
-//       · ทำข้อสอบทีละข้อ · ผลสอบ + เฉลย · ดูข้อที่ทำแล้ว · เพิ่มข้อสอบ (ฟอร์มเดิม + ยกเลิก)
+//       · ทำข้อสอบทีละข้อ · ผลสอบ + ผลวิเคราะห์ + เฉลย · ดูข้อที่ทำแล้ว · ดูผลวิเคราะห์ครั้งล่าสุด
+//       · เพิ่มข้อสอบ (ฟอร์มเดิม + ยกเลิก)
+// ?view=analysis (ลิงก์จากหน้าความก้าวหน้า) = เปิดผลวิเคราะห์ให้เลย แม้ยังมีข้อค้าง
 // เลือกสภาพจากข้อมูลจริง (งาน · ข้อที่ยังไม่ส่ง · ผลส่ง) + ปุ่มที่ผู้ใช้กด (เพิ่มข้อสอบ / ดูข้อที่ทำแล้ว)
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
@@ -22,7 +24,7 @@ import {
   type DocQuiz, type QuizJob, type QuizQuestion, type SubmitResult,
 } from "./api";
 import { QuizPlay } from "./QuizPlay";
-import { QuizDone, QuizResult } from "./QuizReview";
+import { QuizAnalysis, QuizDone, QuizResult } from "./QuizReview";
 import { QuizSetup } from "./QuizSetup";
 
 // เหตุที่ออกข้อสอบไม่สำเร็จ ตาม job.errorCode (02 §5.7) · ไม่มีในตาราง = "เกิดข้อผิดพลาด"
@@ -57,7 +59,7 @@ const STEP_LABEL: Record<string, string> = {
   convert: "ทำเป็นโจทย์ประยุกต์",
 };
 
-type View = "auto" | "setup" | "done";
+type View = "auto" | "setup" | "done" | "analysis";
 
 export function QuizScreen() {
   const { docId } = useParams<{ docId: string }>();
@@ -69,6 +71,11 @@ export function QuizScreen() {
   const [saved, setSaved] = useState<Set<string>>(() => new Set());
   const [saveTarget, setSaveTarget] = useState<SaveTarget | null>(null);
   const [seenError, setSeenError] = useSeenError(docId);
+
+  // ลิงก์ ?view=analysis · อ่านจาก location ตรง ๆ (useSearchParams ทำให้ next build บังคับครอบ Suspense)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("view") === "analysis") setView("analysis");
+  }, []);
 
   const quiz = useQuiz(docId, (status, data) => {
     if (status !== "done") return;
@@ -112,7 +119,9 @@ export function QuizScreen() {
     if (!stats || !have) return;
     if (stats.questionCount === have.questionCount && stats.submitCount === have.submitCount
       && stats.lastScore === have.lastScore && stats.lastTotal === have.lastTotal) return;
-    patchCover(qc, docId, stats.questionCount > 0 ? { quizStats: stats, status: "active" } : { quizStats: stats });
+    // รวมของเดิม: lastFull / prevFull คิดที่หลังบ้าน ไม่มีในข้อมูลข้อสอบ
+    const quizStats = { ...have, ...stats };
+    patchCover(qc, docId, stats.questionCount > 0 ? { quizStats, status: "active" } : { quizStats });
     // ดูแค่ตัวเลข (stats เป็นของใหม่ทุกครั้งที่วาด)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats?.questionCount, stats?.submitCount, stats?.lastScore, stats?.lastTotal, have, qc, docId]);
@@ -222,6 +231,8 @@ export function QuizScreen() {
         onCancel={view === "setup" ? () => setView("auto") : undefined}
       />
     );
+  } else if (view === "analysis" && data.analysis && open.length > 0) {
+    body = <QuizAnalysis analysis={data.analysis} onBack={() => { setView("auto"); window.scrollTo({ top: 0 }); }} />;
   } else if (view === "done" && locked.length > 0 && open.length > 0) {
     body = <QuizDone questions={locked} submits={data.submits} saved={saved} onSave={onSave} onBack={() => setView("auto")} />;
   } else if (open.length > 0) {
@@ -242,6 +253,7 @@ export function QuizScreen() {
         canAdd={canAdd}
         onAdd={openSetup}
         onShowDone={() => { setView("done"); window.scrollTo({ top: 0 }); }}
+        onShowAnalysis={data.analysis ? () => { setView("analysis"); window.scrollTo({ top: 0 }); } : undefined}
       />
     );
   } else {
@@ -250,6 +262,7 @@ export function QuizScreen() {
       <QuizResult
         questions={all}
         submits={data.submits}
+        analysis={data.analysis}
         saved={saved}
         onSave={onSave}
         animate={just !== null && just.no === last?.no}

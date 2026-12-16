@@ -23,7 +23,7 @@ const ANSWER_ERROR: Record<string, string> = {
 
 export function QuizPlay({
   questions, all, submits, sub, saved, answerError, onChoose, onSave,
-  submitting, submitError, onSubmit, canAdd, onAdd, onShowDone,
+  submitting, submitError, onSubmit, canAdd, onAdd, onShowDone, onShowAnalysis,
 }: {
   /** ข้อในรอบนี้ (ยังไม่ส่ง) */
   questions: QuizQuestion[];
@@ -42,6 +42,8 @@ export function QuizPlay({
   canAdd: boolean;
   onAdd: () => void;
   onShowDone: () => void;
+  /** มีผลวิเคราะห์ของการส่งครั้งล่าสุด = โชว์ปุ่ม "ดูผลวิเคราะห์ครั้งล่าสุด" */
+  onShowAnalysis?: () => void;
 }) {
   const n = questions.length;
   // เปิดมาที่ข้อแรกที่ยังไม่ได้ตอบ · ตอบครบแล้วเปิดที่ข้อสุดท้าย (ปุ่มส่งอยู่ตรงนั้น)
@@ -127,6 +129,7 @@ export function QuizPlay({
             <b className="font-head font-medium">ส่งไปแล้ว</b>
             {submits.slice(-3).map((s) => <Chip key={s.no}>{submitLabel(s)}</Chip>)}
             {lockedCount > 0 && <Button size="sm" onClick={onShowDone}>ดูข้อที่ทำแล้ว {lockedCount} ข้อ</Button>}
+            {onShowAnalysis && <Button size="sm" onClick={onShowAnalysis}>ดูผลวิเคราะห์ครั้งล่าสุด</Button>}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2.5">
