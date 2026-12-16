@@ -99,7 +99,8 @@ def test_list_item_shape_and_defaults(db):
     assert item == {
         "docId": doc, "fileName": "เล่ม.pdf", "sourceType": "pdf", "status": "draft",
         "pageCount": 6, "topicCount": 2, "summaryState": "none",
-        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None},
+        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None,
+                      "lastFull": None, "prevFull": None},
         "qaCount": 0, "hasNote": False,
         "createdAt": item["createdAt"], "updatedAt": item["updatedAt"],
     }

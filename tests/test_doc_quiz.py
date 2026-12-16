@@ -283,7 +283,8 @@ def test_submit_scores_locks_and_keeps_every_submit(env):
     assert [s["score"] for s in out["submits"]] == [4, 4]
     assert len(out["submits"][1]["answers"]) == 6
     cover = dd.get_cover(UID, doc)
-    assert cover["quizStats"] == {"questionCount": 6, "submitCount": 2, "lastScore": 4, "lastTotal": 6}
+    assert cover["quizStats"] == {"questionCount": 6, "submitCount": 2, "lastScore": 4, "lastTotal": 6,
+                                  "lastFull": {"no": 1, "score": 4, "total": 4}, "prevFull": None}
 
 
 def test_retake_clears_answers_but_keeps_submits(env):
@@ -315,6 +316,97 @@ def test_submit_limit(env, monkeypatch):
     assert e.value.code == "submit_limit"
 
 
+# ---------------------------------------------------------------- ป้ายรอบ + ผลวิเคราะห์ (05-plan07 ข้อ 4, 6.1)
+
+def _cover_ref(db, doc):
+    return db.collection("users").document(UID).collection("documents").document(doc)
+
+
+def _full_add_full(doc):
+    """ส่งทั้งชุด 4 ข้อ → ขอเพิ่ม 2 แล้วส่ง → ทำใหม่แล้วส่งทั้งชุด · คืนผลของ submit() ทั้ง 3 ครั้ง"""
+    _make(doc, count=4)
+    _answer_all(doc)
+    r1 = dq.submit(UID, doc)
+    _make(doc, type="tf", count=2)
+    _answer_all(doc, right=False)
+    r2 = dq.submit(UID, doc)
+    dq.retake(UID, doc)
+    _answer_all(doc)
+    r3 = dq.submit(UID, doc)
+    return [r1, r2, r3]
+
+
+def test_submit_kind_full_add_full_after_retake(env):
+    doc = _make_doc()
+    results = _full_add_full(doc)
+    subs = dq.get(UID, doc)["submits"]
+    assert [(s["kind"], s["added"]) for s in subs] == [("full", 4), ("add", 2), ("full", 6)]
+    assert [(s["score"], s["total"]) for s in subs] == [(r["score"], r["total"]) for r in results]
+
+
+def test_last_full_prev_full_shift(env):
+    doc = _make_doc()
+    _full_add_full(doc)
+    stats = dd.get_cover(UID, doc)["quizStats"]
+    assert stats["lastFull"] == {"no": 3, "score": 6, "total": 6}
+    assert stats["prevFull"] == {"no": 1, "score": 4, "total": 4}
+
+
+def test_submit_stores_analysis_and_review_pending(env):
+    doc = _make_doc()
+    _make(doc, count=3)
+    _answer_all(doc, right=False)
+    dq.submit(UID, doc)
+    a = dq.get(UID, doc)["analysis"]
+    assert a["round"] == 1 and a["weakCount"] == 1
+    assert a["ranges"][0]["status"] == "weak" and a["ranges"][0]["wrong"] == 3
+    assert a["ranges"][0]["label"].startswith("หน้า ")
+    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+
+
+def test_analysis_survives_retake_midway(env):
+    doc = _make_doc()
+    _make(doc, count=3)
+    _answer_all(doc, right=False)
+    dq.submit(UID, doc)
+    dq.retake(UID, doc)
+    a = dq.get(UID, doc)["analysis"]
+    assert a["round"] == 1 and a["weakCount"] == 1
+
+
+def test_get_backfills_old_document(env):
+    db, gen = env
+    doc = _make_doc()
+    _make(doc, count=2)
+    _answer_all(doc, right=False)
+    dq.submit(UID, doc)
+    # ทำให้เป็นข้อมูลแบบเก่า: การส่งไม่มี kind/added · ไม่มี analysis · ปกไม่มี reviewPending
+    slot_ref = _cover_ref(db, doc).collection("slots").document("quiz")
+    data = slot_ref.get().to_dict()
+    data.pop("analysis", None)
+    data["submits"] = [{k: v for k, v in s.items() if k not in ("kind", "added")} for s in data["submits"]]
+    slot_ref.set(data)
+    cover = dd.get_cover(UID, doc)
+    cover.pop("reviewPending", None)
+    _cover_ref(db, doc).set(cover)
+
+    out = dq.get(UID, doc)
+    assert out["analysis"]["round"] == 1 and out["analysis"]["weakCount"] == 1
+    assert out["submits"][0].get("kind") is None
+    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    assert "analysis" in _slot(db, doc)                 # เขียนเก็บแล้ว ไม่ต้องคิดใหม่ทุกครั้ง
+
+
+def test_job_append_keeps_review_pending(env):
+    doc = _make_doc()
+    _make(doc, count=3)
+    _answer_all(doc, right=False)
+    dq.submit(UID, doc)
+    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    _make(doc, type="tf", count=2)                       # งานออกข้อเขียน quizStats ทับทั้งก้อน
+    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+
+
 # ---------------------------------------------------------------- API
 
 @pytest.fixture
@@ -328,7 +420,7 @@ def test_api_round_trip(env, client):
     db, gen = env
     doc = _make_doc()
     r = client.get(f"/documents/{doc}/quiz")
-    assert r.status_code == 200 and r.json() == {"job": None, "questions": [], "submits": []}
+    assert r.status_code == 200 and r.json() == {"job": None, "questions": [], "submits": [], "analysis": None}
 
     r = client.post(f"/documents/{doc}/quiz/jobs", json={"type": "mcq", "count": 3, "difficulty": "hard"})
     assert r.status_code == 200 and r.json()["job"]["status"] == "running"

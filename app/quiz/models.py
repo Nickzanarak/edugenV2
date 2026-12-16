@@ -28,7 +28,33 @@ class DocQuizSubmitOut(BaseModel):
     at: datetime
     score: int
     total: int
+    kind: Optional[str] = None         # "full" ทำทั้งชุด / "add" ส่งเฉพาะข้อที่ขอเพิ่ม · การส่งเก่า = None
+    added: Optional[int] = None        # จำนวนข้อที่ส่งในรอบนั้น
     answers: Dict[str, Optional[str]] = {}
+
+
+class AnalysisRangeOut(BaseModel):
+    """1 ช่วง (= ก้อน) ในผลวิเคราะห์จุดอ่อน (05-plan07 ข้อ 4)"""
+    chunk: int
+    label: str                         # "หน้า 12-18" / "ส่วนที่ 3"
+    topics: List[str] = []             # หัวข้อคำใบ้ 3 ตัวแรก
+    moreTopics: bool = False
+    total: int
+    wrong: int
+    status: str                        # weak / good
+
+
+class AnalysisOut(BaseModel):
+    round: int                         # no ของการส่งที่ใช้คิด
+    ranges: List[AnalysisRangeOut] = []  # เรียงแล้ว: พลาด (ผิดมากก่อน) → ทำได้ดี
+    weakCount: int = 0
+
+
+class FullRoundOut(BaseModel):
+    """รอบ "ทำทั้งชุด" บนปกแฟ้ม (quizStats.lastFull / prevFull)"""
+    no: int
+    score: int
+    total: int
 
 
 class DocQuizOut(BaseModel):
@@ -36,6 +62,7 @@ class DocQuizOut(BaseModel):
     job: Optional[JobOut] = None
     questions: List[DocQuizQuestionOut] = []
     submits: List[DocQuizSubmitOut] = []
+    analysis: Optional[AnalysisOut] = None
 
 
 class SubmitResultOut(BaseModel):

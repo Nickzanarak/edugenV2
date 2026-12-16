@@ -3,6 +3,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel
 
+from app.quiz.models import FullRoundOut
+
 
 class DocumentCreated(BaseModel):
     """ผลของ POST /documents"""
@@ -21,6 +23,8 @@ class QuizStatsOut(BaseModel):
     submitCount: int = 0
     lastScore: Optional[int] = None
     lastTotal: Optional[int] = None
+    lastFull: Optional[FullRoundOut] = None   # รอบ "ทำทั้งชุด" ล่าสุด (05-plan07 ข้อ 7.3)
+    prevFull: Optional[FullRoundOut] = None   # รอบ "ทำทั้งชุด" ก่อนหน้า
 
 
 class DocumentListItem(BaseModel):

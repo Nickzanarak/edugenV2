@@ -103,7 +103,8 @@ async def create_from_text(uid: str, text: str, file_name: Optional[str] = None)
 
 _PUBLIC_FIELDS = ("fileName", "sourceType", "status", "pageCount", "charCount", "topicCount",
                   "summaryState", "visionFailedPages", "quizStats", "createdAt", "updatedAt")
-_EMPTY_STATS = {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None}
+_EMPTY_STATS = {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None,
+                "lastFull": None, "prevFull": None}
 
 
 def public_cover(doc_id: str, cover: Dict) -> Dict:

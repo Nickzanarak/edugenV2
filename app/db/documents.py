@@ -152,7 +152,9 @@ def build_records(*, file_name: str, source_type: str, text: str, plan,
         "topicCount": len(groups),
         "summaryState": "none",
         "visionFailedPages": list(vision_failed_pages or []),
-        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None},
+        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None,
+                      "lastFull": None, "prevFull": None},
+        "reviewPending": 0,       # ช่วงที่พลาดและยังทบทวนไม่เสร็จ (05-plan07 ข้อ 7.3) · ไม่อยู่ใน quizStats
         "createdAt": now,
         "updatedAt": now,
         "schemaVersion": SCHEMA_VERSION,
@@ -313,3 +315,13 @@ def read_chunks(uid: str, doc_id: str, cover: Optional[Dict] = None, db=None) ->
         box.pop("textZip", None)
         out.append(box)
     return out
+
+
+LIGHT_CHUNK_FIELDS = ["no", "start", "end", "topics"]
+
+
+def read_chunks_light(uid: str, doc_id: str, db=None) -> List[Dict]:
+    """กล่องก้อนแบบเบา {no, start, end, topics} ไว้ตั้งชื่อช่วง · ไม่อ่านเนื้อหา (กล่องหนึ่งใหญ่ได้เกือบ 1 MB)"""
+    db = db or _get_db()
+    chunks_ref = _doc_ref(db, uid, doc_id).collection("chunks")
+    return [s.to_dict() for s in chunks_ref.select(LIGHT_CHUNK_FIELDS).stream()]

@@ -1,9 +1,12 @@
 """ข้อสอบแบบใหม่ของเอกสาร (รอบ ง · ไฟล์ไอเดีย 03–04 · 01-db-design §6.6, §7, กฎ 1–5, 10, 24–27)
 
-ช่องประจำ users/{uid}/documents/{docId}/slots/quiz = {questions, submits, job, updatedAt}
+ช่องประจำ users/{uid}/documents/{docId}/slots/quiz = {questions, submits, analysis, job, updatedAt}
 - questions: ข้อสอบเรียงตามที่จอแสดง เก็บหลังสลับตัวเลือกแล้ว · คำตอบอยู่ในข้อ (userAnswer) · ล็อกรายข้อ (lockedAt)
-- submits:   ทุกครั้งที่กดส่ง {no, at, score, total, answers} (แก้บั๊ก 5: คะแนนไม่หายตอนขอเพิ่ม)
+- submits:   ทุกครั้งที่กดส่ง {no, at, score, total, kind, added, answers} (แก้บั๊ก 5: คะแนนไม่หายตอนขอเพิ่ม)
+             kind = "full" ทำทั้งชุด / "add" ส่งเฉพาะข้อที่ขอเพิ่ม · added = จำนวนข้อที่ส่งรอบนั้น (05-plan07 ข้อ 6.1)
+- analysis:  ผลวิเคราะห์จุดอ่อนของการส่งล่าสุด คิดตอนกดส่ง (app/quiz/analysis.py · 05-plan07 ข้อ 4)
 - job:       สถานะงานออกข้อสอบ (app/jobs) + requested / added / type / mode / difficulty / choices
+ปกแฟ้ม: quizStats (รวม lastFull / prevFull) + reviewPending ช่องบนสุด (ไม่อยู่ใน quizStats เพราะงานออกข้อเขียนทับทั้งก้อน)
 
 เพดาน (หลังบ้านคุมเอง กฎ 10): 15 ข้อต่อชนิด · 30 ข้อต่อเอกสาร · ส่งได้ 100 ครั้ง
 ออกข้อสอบ = งานเบื้องหลัง: กดแล้วตอบทันที หน้าเว็บถาม GET ทุก 2–3 วินาที · ทีละ 1 งานต่อเอกสาร
@@ -16,6 +19,7 @@ from typing import Dict, List, Optional, Tuple
 
 from app.db import documents as docs_db
 from app.jobs import job_service as js
+from app.quiz import analysis
 from app.quiz import shuffle as S
 from app.quiz.models import GenInput, GenOutput, QuizRequest
 
@@ -56,6 +60,14 @@ def _refs(db, uid: str, doc_id: str):
     return cover_ref, cover_ref.collection("slots").document("quiz")
 
 
+REVIEW_SLOT = "review"
+
+
+def review_ref(cover_ref):
+    """ช่องข้อทบทวน slots/review (app/review) · ข้อสอบหลักอ่านไว้นับช่วงที่ทบทวนเสร็จแล้ว"""
+    return cover_ref.collection("slots").document(REVIEW_SLOT)
+
+
 def _utcnow() -> datetime.datetime:
     """เวลาในรายการ (submits) ใช้เวลาเครื่อง เพราะ Firestore ไม่ให้ใช้ SERVER_TIMESTAMP ในรายการ (กฎ 14)"""
     return datetime.datetime.now(datetime.timezone.utc)
@@ -65,10 +77,18 @@ def _count(questions: List[Dict], qtype: str) -> int:
     return sum(1 for q in questions if q.get("type") == qtype)
 
 
+def _round(s: Dict) -> Dict:
+    return {"no": s["no"], "score": s["score"], "total": s["total"]}
+
+
 def _stats(questions: List[Dict], submits: List[Dict]) -> Dict:
+    """ตัวเลขบนปกแฟ้ม · lastFull / prevFull = รอบ "ทำทั้งชุด" ล่าสุด / ก่อนหน้า (การส่งเก่าที่ไม่มี kind ไม่นับ)"""
     last = submits[-1] if submits else None
+    fulls = [s for s in submits if s.get("kind") == "full"]
     return {"questionCount": len(questions), "submitCount": len(submits),
-            "lastScore": last["score"] if last else None, "lastTotal": last["total"] if last else None}
+            "lastScore": last["score"] if last else None, "lastTotal": last["total"] if last else None,
+            "lastFull": _round(fulls[-1]) if fulls else None,
+            "prevFull": _round(fulls[-2]) if len(fulls) > 1 else None}
 
 
 def _new_qid(used: set) -> str:
@@ -120,9 +140,55 @@ def public_view(slot: Dict) -> Dict:
     return {
         "job": js.view(slot.get("job")),
         "questions": [{k: q.get(k) for k in PUBLIC_FIELDS} for q in slot.get("questions") or []],
-        "submits": [{k: s.get(k) for k in ("no", "at", "score", "total", "answers")}
+        "submits": [{k: s.get(k) for k in ("no", "at", "score", "total", "kind", "added", "answers")}
                     for s in slot.get("submits") or []],
+        "analysis": slot.get("analysis"),
     }
+
+
+# ---------------------------------------------------------------- ผลวิเคราะห์ (05-plan07 ข้อ 4.4)
+
+def _needs_analysis(data: Dict) -> bool:
+    """มีการส่งแล้ว แต่ยังไม่มีผลวิเคราะห์ของการส่งล่าสุด (เช่น เอกสารที่ส่งก่อนมีฟีเจอร์นี้)"""
+    submits = data.get("submits") or []
+    return bool(submits) and (data.get("analysis") or {}).get("round") != submits[-1].get("no")
+
+
+def _review_ranges(snap) -> Dict:
+    return ((snap.to_dict() or {}).get("ranges") or {}) if snap.exists else {}
+
+
+def _backfill(db, uid: str, doc_id: str, cover_ref, slot_ref) -> Optional[Dict]:
+    """คิดผลวิเคราะห์แล้วเขียนเก็บ 1 ครั้ง (ไม่ขยับ updatedAt ลำดับในรายการเอกสารจึงไม่เปลี่ยน)"""
+    boxes = docs_db.read_chunks_light(uid, doc_id, db=db)
+
+    def body(tx):
+        cover = cover_ref.get(transaction=tx)
+        snap = slot_ref.get(transaction=tx)
+        review = review_ref(cover_ref).get(transaction=tx)
+        if not cover.exists:
+            raise QuizError("not_found", "ไม่พบเอกสาร", 404)
+        data = (snap.to_dict() or {}) if snap.exists else {}
+        if not _needs_analysis(data):
+            return data.get("analysis")
+        result = analysis.compute(data.get("questions") or [], data["submits"], boxes,
+                                  (cover.to_dict() or {}).get("sourceType"))
+        tx.update(slot_ref, {"analysis": result})
+        tx.update(cover_ref, {"reviewPending": analysis.review_pending(result, _review_ranges(review))})
+        return result
+
+    return js._in_transaction(db, body)
+
+
+def ensure_analysis(uid: str, doc_id: str) -> Optional[Dict]:
+    """ผลวิเคราะห์ของการส่งล่าสุด (เติมให้ถ้ายังไม่มี) · ยังไม่เคยส่ง = None"""
+    db = _db()
+    cover_ref, slot_ref = _refs(db, uid, doc_id)
+    snap = slot_ref.get()
+    data = (snap.to_dict() or {}) if snap.exists else {}
+    if _needs_analysis(data):
+        return _backfill(db, uid, doc_id, cover_ref, slot_ref)
+    return data.get("analysis")
 
 
 # ---------------------------------------------------------------- เริ่มงาน / ถามสถานะ
@@ -151,7 +217,10 @@ def get(uid: str, doc_id: str) -> Dict:
         raise QuizError("not_found", "ไม่พบเอกสาร", 404)
     js.expire_if_stale(db, slot_ref)
     snap = slot_ref.get()
-    return public_view(snap.to_dict() if snap.exists else {})
+    data = (snap.to_dict() or {}) if snap.exists else {}
+    if _needs_analysis(data):          # ปกติแค่เทียบเลขรอบ ไม่อ่านกล่องก้อน
+        data = {**data, "analysis": _backfill(db, uid, doc_id, cover_ref, slot_ref)}
+    return public_view(data)
 
 
 # ---------------------------------------------------------------- งานเบื้องหลัง
@@ -290,13 +359,20 @@ def save_answers(uid: str, doc_id: str, answers) -> None:
 
 def submit(uid: str, doc_id: str) -> Dict:
     """กดส่ง: ต้องตอบครบทุกข้อที่ยังไม่ล็อก · คิดคะแนนจากทุกข้อตอนนั้น (แบบเดิม) · ล็อกข้อที่เพิ่งส่ง
-    เก็บเป็นครั้งใหม่ใน submits + อัปเดต quizStats บนปก ใน transaction เดียว
+    เก็บเป็นครั้งใหม่ใน submits + ผลวิเคราะห์ + อัปเดต quizStats / reviewPending บนปก ใน transaction เดียว
     """
     db = _db()
     cover_ref, slot_ref = _refs(db, uid, doc_id)
+    boxes = docs_db.read_chunks_light(uid, doc_id, db=db)   # ไว้ตั้งชื่อช่วง · กล่องก้อนไม่เปลี่ยนหลังสร้าง
 
     def body(tx):
-        data = _read_for_update(tx, cover_ref, slot_ref)
+        # อ่านให้ครบก่อนเขียน (Firestore ไม่ให้อ่านหลังเขียนใน transaction)
+        cover = cover_ref.get(transaction=tx)
+        snap = slot_ref.get(transaction=tx)
+        review = review_ref(cover_ref).get(transaction=tx)
+        if not cover.exists:
+            raise QuizError("not_found", "ไม่พบเอกสาร", 404)
+        data = (snap.to_dict() or {}) if snap.exists else {}
         questions = [dict(q) for q in data.get("questions") or []]
         submits = list(data.get("submits") or [])
         open_qs = [q for q in questions if q.get("lockedAt") is None]
@@ -313,10 +389,14 @@ def submit(uid: str, doc_id: str) -> Dict:
                     if str(q.get("userAnswer") or "").lower() == str(q.get("answer") or "").lower())
         result = {"no": no, "score": score, "total": len(questions)}
         submits.append({**result, "at": _utcnow(),
+                        "kind": "full" if len(open_qs) == len(questions) else "add", "added": len(open_qs),
                         "answers": {q["qid"]: q.get("userAnswer") for q in questions}})
+        found = analysis.compute(questions, submits, boxes, (cover.to_dict() or {}).get("sourceType"))
         now = docs_db._now()
-        tx.update(slot_ref, {"questions": questions, "submits": submits, "updatedAt": now})
-        tx.update(cover_ref, {"quizStats": _stats(questions, submits), "status": "active", "updatedAt": now})
+        tx.update(slot_ref, {"questions": questions, "submits": submits, "analysis": found, "updatedAt": now})
+        tx.update(cover_ref, {"quizStats": _stats(questions, submits),
+                              "reviewPending": analysis.review_pending(found, _review_ranges(review)),
+                              "status": "active", "updatedAt": now})
         return result
 
     return js._in_transaction(db, body)
