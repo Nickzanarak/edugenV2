@@ -470,3 +470,44 @@ def test_old_routes_removed_new_routes_kept():
                 "/documents/{docId}/qa", "/documents/{docId}/note", "/bank/sets",
                 "/export/sets/{setId}"):
         assert new in paths, new
+
+
+# ---------------------------------------------------------------- ไม่เขียนลงที่เก่า (2026-12-17)
+
+class _OldDbRecorder:
+    """แทนตัวต่อ Firestore เดิมใน app/db/firebase.py · จดทุกที่ที่มีคนเขียนผ่านตัวต่อนี้"""
+
+    def __init__(self, path=(), writes=None):
+        self.path = path
+        self.writes = [] if writes is None else writes
+
+    def collection(self, name):
+        return _OldDbRecorder(self.path + (name,), self.writes)
+
+    def document(self, doc_id=None):
+        return _OldDbRecorder(self.path + (doc_id or "auto",), self.writes)
+
+    def add(self, data):
+        self.writes.append("/".join(self.path))
+
+    def set(self, data, merge=False):
+        self.writes.append("/".join(self.path))
+
+
+def test_summary_writes_nothing_to_old_summaries_collection(env, monkeypatch):
+    """สรุปเก็บใน slots/summary อย่างเดียว · ห้ามเขียนสำเนาลง users/{uid}/summaries (ที่เก่า ระบบใหม่ไม่อ่าน
+    และลบเอกสารแล้วไม่หายตาม) ทั้งตอนสรุปสำเร็จและตอนพัง"""
+    from app.db import firebase
+    db, ai = env
+    old = _OldDbRecorder()
+    monkeypatch.setattr(firebase, "get_firestore_db", lambda: old)
+
+    ok = _make_doc(_pdf_text(20))
+    _summarize(ok)
+    ai.fail["reduce"] = 2
+    bad = _make_doc(_pdf_text(20))
+    _summarize(bad)
+
+    assert ds.get(UID, ok)["job"]["status"] == "done"
+    assert ds.get(UID, bad)["job"]["status"] == "error"
+    assert old.writes == []

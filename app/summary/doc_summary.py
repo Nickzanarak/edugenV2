@@ -20,7 +20,6 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, List, Optional, Tuple
 
 from app.db import documents as docs_db
-from app.db.firebase import log_user_event
 from app.jobs import job_service as js
 from app.shared import ai_service
 from app.shared.config import settings
@@ -303,10 +302,6 @@ def _work(db, uid: str, doc_id: str, step: Callable[[str], None]) -> Dict:
         step("reduce")
         result = _reduce(maps, boxes, source_type, t)
 
-    log_user_event(uid, "summaries", {
-        "docId": doc_id, "textLength": cover.get("charCount", 0), "chunks": len(boxes),
-        "source": "document", "status": "success", "summary": result,
-    })
     return {**result, "budget": t.budget, "textHash": cover.get("textHash"), "updatedAt": docs_db._now()}
 
 
@@ -332,15 +327,9 @@ def run(uid: str, doc_id: str, job_id: str) -> None:
         return
     cover_ref, slot_ref = _refs(db, uid, doc_id)
 
-    def work(step):
-        try:
-            return _work(db, uid, doc_id, step)
-        except Exception as e:
-            log_user_event(uid, "summaries", {"docId": doc_id, "source": "document", "status": "error",
-                                              "errorMessage": str(e)[:500]})
-            raise
-
-    js.run(db, slot_ref, job_id, work, cover_ref=cover_ref, cover_field=STATE_FIELD,
+    # งานพัง: js.run เขียนสถานะ error ลง slots/summary.job และพิมพ์ลง log ของเซิร์ฟเวอร์ให้เอง
+    # (เลิกเขียนสำเนาลง users/{uid}/summaries ที่เก่าแล้ว 2026-12-17: ระบบใหม่ไม่อ่าน ลบเอกสารแล้วไม่หายตาม)
+    js.run(db, slot_ref, job_id, lambda step: _work(db, uid, doc_id, step), cover_ref=cover_ref, cover_field=STATE_FIELD,
            cover_extra={"status": "active", "updatedAt": docs_db._now()}, label=f"summary {doc_id}")
     print(f"[TIME] {'sum: job ทั้งหมด':<22} {time.perf_counter() - t0:7.2f}s | {doc_id}", flush=True)
 
