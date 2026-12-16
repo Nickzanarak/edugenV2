@@ -83,6 +83,16 @@ export const TYPE_TH: Record<QuizType, string> = { mcq: "ปรนัย", tf: "
 export const MODE_TH: Record<QuizMode, string> = { source: "ถามจากเนื้อหา", applied: "ประยุกต์" };
 export const DIFF_TH: Record<Difficulty, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
 
+// เหตุที่ออกข้อไม่สำเร็จ ตาม job.errorCode (02 §5.7) · ใช้ทั้งข้อสอบหลักและข้อทบทวน · ไม่มีในตาราง = "เกิดข้อผิดพลาด"
+export const JOB_REASON: Record<string, string> = {
+  ai_failed: "เชื่อมต่อ AI ไม่สำเร็จ",
+  no_new_questions: "ออกข้อใหม่ที่ไม่ซ้ำของเดิมไม่ได้",
+  job_timeout: "ทำนานเกิน 10 นาที",
+  save_failed: "บันทึกข้อสอบไม่สำเร็จ",
+  document_corrupt: "อ่านเนื้อหาเอกสารไม่ได้",
+  not_found: "ไม่พบเอกสารนี้แล้ว",
+};
+
 export const DEFAULT_SETTINGS: QuizSettings = { type: "mcq", mode: "source", difficulty: "medium", choices: 4, count: 5 };
 
 /** ยังสร้างชนิดนี้ได้อีกกี่ข้อ (สูตรเดียวกับหลังบ้าน room_left) */

@@ -2,12 +2,12 @@
 // แท็บข้อสอบ (02 §5.7) · หัวเอกสาร + แท็บมาจาก DocShell หน้านี้ทำแค่เนื้อในแท็บ
 // สภาพ: กำลังโหลด · โหลดไม่สำเร็จ · ยังไม่มีข้อสอบ (ฟอร์มตั้งค่า) · กำลังออกข้อสอบ (ถามซ้ำเอง) · ออกข้อสอบไม่สำเร็จ
 //       · ทำข้อสอบทีละข้อ · ผลสอบ + ผลวิเคราะห์ + เฉลย · ดูข้อที่ทำแล้ว · ดูผลวิเคราะห์ครั้งล่าสุด
-//       · เพิ่มข้อสอบ (ฟอร์มเดิม + ยกเลิก)
+//       · เพิ่มข้อสอบ (ฟอร์มเดิม + ยกเลิก) · หน้าทบทวน 1 ช่วง (กดจากปุ่มในผลวิเคราะห์ · 05-plan07 ข้อ 5.5)
 // ?view=analysis (ลิงก์จากหน้าความก้าวหน้า) = เปิดผลวิเคราะห์ให้เลย แม้ยังมีข้อค้าง
 // เลือกสภาพจากข้อมูลจริง (งาน · ข้อที่ยังไม่ส่ง · ผลส่ง) + ปุ่มที่ผู้ใช้กด (เพิ่มข้อสอบ / ดูข้อที่ทำแล้ว)
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { errorCode } from "@/shared/api/client";
 import { errorText } from "@/shared/api/errors";
 import { Button, ButtonLink } from "@/shared/ui/Button";
@@ -18,24 +18,17 @@ import { ErrorState, RunningState, type StepItem } from "@/shared/ui/StatusBox";
 import { useToast } from "@/shared/ui/Toast";
 import { patchCover, useDocument, type QuizStats } from "@/features/documents/api";
 import { SaveToSetDialog, type SaveTarget } from "@/features/bank/SaveToSetDialog";
+import { REVIEW_START_ERROR, reviewKeys, useReview, useStartReview } from "@/features/review/api";
+import { ReviewAction } from "@/features/review/ReviewAction";
+import { ReviewScreen } from "@/features/review/ReviewScreen";
 import {
-  DIFF_TH, MODE_TH, quizKeys, retakeQuiz, roomLeft, settingsOf, submitQuiz, TYPE_TH,
+  DIFF_TH, JOB_REASON, MODE_TH, quizKeys, retakeQuiz, roomLeft, settingsOf, submitQuiz, TYPE_TH,
   useAnswer, useQuiz, useStartQuiz,
-  type DocQuiz, type QuizJob, type QuizQuestion, type SubmitResult,
+  type AnalysisRange, type DocQuiz, type QuizJob, type QuizQuestion, type SubmitResult,
 } from "./api";
 import { QuizPlay } from "./QuizPlay";
 import { QuizAnalysis, QuizDone, QuizResult } from "./QuizReview";
 import { QuizSetup } from "./QuizSetup";
-
-// เหตุที่ออกข้อสอบไม่สำเร็จ ตาม job.errorCode (02 §5.7) · ไม่มีในตาราง = "เกิดข้อผิดพลาด"
-const JOB_REASON: Record<string, string> = {
-  ai_failed: "เชื่อมต่อ AI ไม่สำเร็จ",
-  no_new_questions: "ออกข้อใหม่ที่ไม่ซ้ำของเดิมไม่ได้",
-  job_timeout: "ทำนานเกิน 10 นาที",
-  save_failed: "บันทึกข้อสอบไม่สำเร็จ",
-  document_corrupt: "อ่านเนื้อหาเอกสารไม่ได้",
-  not_found: "ไม่พบเอกสารนี้แล้ว",
-};
 
 // error ของคำขอ (โหลด · กดสร้าง · ทำใหม่)
 const REQUEST_ERROR: Record<string, string> = {
@@ -71,6 +64,8 @@ export function QuizScreen() {
   const [saved, setSaved] = useState<Set<string>>(() => new Set());
   const [saveTarget, setSaveTarget] = useState<SaveTarget | null>(null);
   const [seenError, setSeenError] = useSeenError(docId);
+  /** เปิดหน้าทบทวนของช่วงนี้แทนเนื้อในแท็บ · null = ไม่เปิด (กลับไปที่เดิม) */
+  const [reviewChunk, setReviewChunk] = useState<number | null>(null);
 
   // ลิงก์ ?view=analysis · อ่านจาก location ตรง ๆ (useSearchParams ทำให้ next build บังคับครอบ Suspense)
   useEffect(() => {
@@ -84,6 +79,26 @@ export function QuizScreen() {
     showToast(j?.requested && added < j.requested ? `ขอ ${j.requested} ข้อ ได้มา ${added} ข้อ` : `ได้ข้อสอบใหม่ ${added} ข้อ`);
   });
   const start = useStartQuiz(docId, () => { setView("auto"); setJust(null); });
+
+  // ข้อทบทวน: สภาพปุ่มต้องรู้ทั้งผลวิเคราะห์ (quiz) และงาน/รายการทบทวน (review) · ถามซ้ำเฉพาะตอนงานทบทวนกำลังทำ
+  const review = useReview(docId, (status, d) => {
+    const j = d.job;
+    // ผู้ใช้กดกลับออกมาระหว่างรอ = บอกว่าเสร็จแล้ว (ถ้ายังเปิดหน้าทบทวนช่วงนั้นอยู่ ข้อขึ้นให้เห็นเอง)
+    if (status === "done" && j?.chunk != null && j.chunk !== reviewChunk && (j.added ?? 0) > 0) {
+      showToast(`ได้ข้อทบทวน ${j.added} ข้อ กด "ทบทวนต่อ" ในผลวิเคราะห์`);
+    }
+  });
+  const startReview = useStartReview(docId);
+  const openReview = (chunk: number) => { setReviewChunk(chunk); window.scrollTo({ top: 0 }); };
+  const onStartReview = (chunk: number) => startReview.mutate(chunk, {
+    onSuccess: () => openReview(chunk),
+    onError: (err) => {
+      if (errorCode(err) === "review_not_allowed") {
+        void qc.invalidateQueries({ queryKey: reviewKeys.one(docId) });
+        void qc.invalidateQueries({ queryKey: quizKeys.one(docId) });
+      }
+    },
+  });
   const answer = useAnswer(docId);
 
   const submit = useMutation({
@@ -93,6 +108,7 @@ export function QuizScreen() {
     },
     onSuccess: async (r) => {
       setJust(r);
+      void qc.invalidateQueries({ queryKey: ["progress"] });
       await qc.invalidateQueries({ queryKey: quizKeys.one(docId) });
       window.scrollTo({ top: 0 });
     },
@@ -207,8 +223,23 @@ export function QuizScreen() {
     );
   }
 
+  const rd = review.data;
+  const renderReview = rd
+    ? (r: AnalysisRange): ReactNode => {
+      const mine = startReview.variables === r.chunk;
+      return (
+        <ReviewAction r={r} review={rd} onStart={onStartReview} onOpen={openReview}
+          starting={startReview.isPending && mine}
+          startError={startReview.isError && mine
+            ? <FieldError>{errorText(startReview.error, REVIEW_START_ERROR)}</FieldError> : null} />
+      );
+    }
+    : undefined;
+
   let body;
-  if (job?.status === "running") {
+  if (reviewChunk !== null) {
+    body = <ReviewScreen docId={docId} chunk={reviewChunk} onBack={() => { setReviewChunk(null); window.scrollTo({ top: 0 }); }} />;
+  } else if (job?.status === "running") {
     body = (
       <RunningState label="กำลังออกข้อสอบ" startedAt={job.startedAt} title={runTitle(job)} steps={runSteps(job)} color="pink">
         {quiz.isError && <WarnLine>เช็กสถานะไม่สำเร็จชั่วคราว ระบบจะลองใหม่เอง</WarnLine>}
@@ -232,7 +263,10 @@ export function QuizScreen() {
       />
     );
   } else if (view === "analysis" && data.analysis && open.length > 0) {
-    body = <QuizAnalysis analysis={data.analysis} onBack={() => { setView("auto"); window.scrollTo({ top: 0 }); }} />;
+    body = (
+      <QuizAnalysis analysis={data.analysis} renderAction={renderReview}
+        onBack={() => { setView("auto"); window.scrollTo({ top: 0 }); }} />
+    );
   } else if (view === "done" && locked.length > 0 && open.length > 0) {
     body = <QuizDone questions={locked} submits={data.submits} saved={saved} onSave={onSave} onBack={() => setView("auto")} />;
   } else if (open.length > 0) {
@@ -263,6 +297,7 @@ export function QuizScreen() {
         questions={all}
         submits={data.submits}
         analysis={data.analysis}
+        renderAction={renderReview}
         saved={saved}
         onSave={onSave}
         animate={just !== null && just.no === last?.no}

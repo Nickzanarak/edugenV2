@@ -6,12 +6,13 @@
 // - ประวัติคะแนน (กราฟแท่ง) ต่อจากแถวปุ่ม ก่อนเฉลย · ส่งครั้งเดียว = ป้ายประวัติการส่งแบบเดิม (05-plan07 ข้อ 6.1)
 // ใช้ซ้ำตอนกด "ดูข้อที่ทำแล้ว" ระหว่างทำรอบใหม่ (โชว์แค่ข้อที่ส่งแล้ว ไม่มีกล่องคะแนน)
 // QuizAnalysis = กด "ดูผลวิเคราะห์ครั้งล่าสุด" ระหว่างยังมีข้อค้าง
+// renderAction = ปุ่มทบทวนท้ายแถวของช่วงที่พลาด (ส่งมาจาก QuizScreen · 05-plan07 ข้อ 5.4)
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, BTN_ROW } from "@/shared/ui/Button";
 import { Chip } from "@/shared/ui/Chip";
 import { Icon } from "@/shared/ui/Icon";
 import { AnalysisBox } from "./AnalysisBox";
-import { answerText, isRight, type Analysis, type QuizQuestion, type QuizSubmit } from "./api";
+import { answerText, isRight, type Analysis, type AnalysisRange, type QuizQuestion, type QuizSubmit } from "./api";
 import { QuestionChips, SaveButton, VerdictTag } from "./parts";
 import { submitLabel } from "./QuizPlay";
 import { ScoreChart } from "./ScoreChart";
@@ -24,8 +25,10 @@ type Common = {
 };
 
 /** หน้าผลสอบ (ส่งครบทุกข้อแล้ว) */
-export function QuizResult({ questions, submits, analysis, saved, onSave, animate, retaking, retakeError, onRetake, canAdd, onAdd }: Common & {
+export function QuizResult({ questions, submits, analysis, renderAction, saved, onSave, animate, retaking, retakeError, onRetake, canAdd, onAdd }: Common & {
   analysis: Analysis | null;
+  /** ปุ่มทบทวนท้ายแถวของช่วงที่พลาด */
+  renderAction?: (r: AnalysisRange) => ReactNode;
   /** เพิ่งกดส่ง = เล่นตัวเลขนับขึ้น + ✓/✗ เด้งทีละข้อ */
   animate: boolean;
   retaking: boolean;
@@ -58,7 +61,7 @@ export function QuizResult({ questions, submits, analysis, saved, onSave, animat
         </div>
       </section>
 
-      {analysis && <AnalysisBox analysis={analysis} />}
+      {analysis && <AnalysisBox analysis={analysis} renderAction={renderAction} />}
 
       <div className="grid gap-2">
         <div className={BTN_ROW}>
@@ -99,14 +102,18 @@ export function QuizDone({ questions, submits, saved, onSave, onBack }: Common &
 }
 
 /** "ดูผลวิเคราะห์ครั้งล่าสุด" ระหว่างยังมีข้อที่ยังไม่ส่ง (หน้าผลสอบไม่โชว์ตอนนั้น) */
-export function QuizAnalysis({ analysis, onBack }: { analysis: Analysis; onBack: () => void }) {
+export function QuizAnalysis({ analysis, renderAction, onBack }: {
+  analysis: Analysis;
+  renderAction?: (r: AnalysisRange) => ReactNode;
+  onBack: () => void;
+}) {
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-medium text-ink2">ยังมีข้อที่ยังไม่ส่ง ผลนี้มาจากการส่งครั้งล่าสุด</p>
         <Button tone="pink" onClick={onBack}><Icon name="back" />กลับไปทำข้อสอบ</Button>
       </div>
-      <AnalysisBox analysis={analysis} />
+      <AnalysisBox analysis={analysis} renderAction={renderAction} />
     </div>
   );
 }

@@ -10,7 +10,7 @@ import type { Analysis, AnalysisRange } from "./api";
 import { VerdictTag } from "./parts";
 
 /** จำนวนหัวข้อคำใบ้ที่โชว์ต่อช่วง · มีมากกว่านี้ต่อท้ายด้วย ", …" */
-const TOPICS_SHOWN = 2;
+export const TOPICS_SHOWN = 2;
 
 export function AnalysisBox({ analysis, renderAction }: {
   analysis: Analysis;
